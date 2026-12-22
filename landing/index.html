@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoardRipper — boardview viewer for board-level repair</title>
+<meta name="description" content="PCB boardview viewer that runs in your browser — nothing is uploaded. Fifteen formats, PDF schematics side by side, GPU rendering. Also self-hostable via Docker. Free, AGPL-3.0.">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: #000;
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 28px clamp(14px, 4vw, 32px) 60px;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; font-weight: bold; }
+  h3 { font-size: 14px; margin: 14px 0 4px; font-weight: bold; }
+  a { color: #0000ee; }
+  a:visited { color: #551a8b; }
+  nav { margin: 8px 0 22px; font-size: 13px; line-height: 1.9; }
+  nav a { margin: 0 2px; }
+  /* Two editions, above the menu, in the menu's own bracket idiom. */
+  .editions { margin: 16px 0 4px; font-size: 13px; line-height: 1.9; }
+  .editions p { margin: 0; }
+  .editions b.ed { display: inline-block; min-width: 9.5em; }
+  .editions .small { margin-left: 2px; }
+  hr.stars { border: none; text-align: center; color: #888; margin: 24px 0; letter-spacing: 6px; height: 1em; }
+  hr.stars::before { content: "* * *"; }
+  pre {
+    background: #f4f4f4;
+    border: 1px solid #ccc;
+    padding: 10px 12px;
+    font-family: 'Courier New', ui-monospace, monospace;
+    font-size: 13px;
+    overflow-x: auto;
+  }
+  code { font-family: 'Courier New', ui-monospace, monospace; font-size: 13px; }
+  table { border-collapse: collapse; margin: 8px 0; max-width: 100%; }
+  table td { padding: 2px 18px 2px 0; vertical-align: top; font-size: 13px; }
+  .thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .thumbs a { display: block; line-height: 0; }
+  .thumbs img { display: block; width: 220px; height: auto; max-width: 100%; border: 1px solid #888; }
+  .small { color: #666; font-size: 12px; }
+  img { max-width: 100%; height: auto; }
+  ul { padding-left: 22px; margin: 6px 0 10px; }
+  li { margin: 2px 0; }
+  .tagline { color: #555; font-size: 12px; margin: 0 0 0; }
+  .callout {
+    border: 1px solid #888;
+    background: #f9f9f9;
+    padding: 12px 14px;
+    margin: 12px 0;
+  }
+  .callout p { margin: 0 0 8px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .notice {
+    border: 1px solid #a00;
+    border-left: 5px solid #a00;
+    background: #fff7f7;
+    padding: 12px 14px;
+    margin: 18px 0 24px;
+  }
+  .notice p { margin: 0 0 8px; }
+  .notice p:last-child { margin-bottom: 0; }
+  .notice pre { background: #fff; border-color: #ccc; margin: 6px 0 10px; }
+  .badge {
+    border: 1px solid #888;
+    border-left: 5px solid #5865f2;
+    background: #f7f8ff;
+    padding: 8px 12px;
+    margin: 14px 0;
+  }
+  .badge p { margin: 0; }
+  .badge p + p { margin-top: 5px; }
+  @media (max-width: 480px) {
+    main { padding: 20px 14px 50px; }
+    table td { padding: 2px 10px 2px 0; font-size: 12px; }
+    nav { font-size: 12px; }
+    .editions b.ed { display: block; min-width: 0; }
+    .editions p { margin: 0 0 8px; }
+    .thumbs img { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>BoardRipper</h1>
+  <p class="tagline">Web-based PCB boardview viewer for board-level repair. Free, AGPL-3.0.</p>
+  <!-- BR_VERSION:START -->
+  <p class="tagline" style="margin-top:4px"><span class="small">Latest release: <b>v0.56.0</b> &mdash; released 2026-12-17</span></p>
+  <!-- BR_VERSION:END -->
+  <div class="editions">
+    <p><b class="ed">Full version</b> Docker / Desktop &mdash; [<a href="#docker">Docker setup</a>] | [<a href="#download">Desktop app</a>] <span class="small">self-hosted; shared library, board database, PDF search</span></p>
+    <p><b class="ed">Lite version</b> Web / HTML &mdash; [<a href="https://www.ripperdoc.de/boardripper/web/"><b>Open in browser</b></a>] | [<a href="https://www.ripperdoc.de/boardripper/web/boardripper-lite.html" download>Offline HTML</a>] <span class="small">no install, nothing uploaded; 7&nbsp;MB single file</span></p>
+    <p><b class="ed">Legacy version</b> Web &mdash; [<a href="https://www.ripperdoc.de/boardripper/legacy-web/">Open in browser</a>] <span class="small">the same app for older browsers, iPadOS 15.4+; not yet confirmed on real devices &mdash; see <a href="compatibility.html">supported browsers and devices</a></span></p>
+  </div>
+  <hr class="stars">
+  <nav>
+    [<a href="#what">What is this?</a>] |
+    [<a href="#runson">Runs on</a>] |
+    [<a href="#features">Features</a>] |
+    [<a href="#formats">Formats</a>] |
+    [<a href="#docker">Docker setup</a>] |
+    [<a href="#download">Download</a>] |
+    [<a href="#feedback">Feedback</a>] |
+    [<a href="#support">Support the project</a>] |
+    [<a href="#credits">Credits</a>] |
+    [<a href="https://github.com/AlexeyInwerp/BoardRipper">Source on GitHub</a>] |
+    [<a href="https://discord.gg/BYEkKTMNNY">Discord</a>] |
+    [<a href="https://www.ripperdoc.de/boardripper/changelog.html">Changelog</a>] |
+    [<a href="https://buymeacoffee.com/inwerp">Donate</a>]
+  </nav>
+</header>
+
+<div class="badge">
+  <p><b>Discord:</b> <a href="https://discord.gg/BYEkKTMNNY">discord.gg/BYEkKTMNNY</a> &mdash; the RipperDoc server.</p>
+  <p class="small">You can request features and tools here, or on <a href="https://github.com/AlexeyInwerp/BoardRipper/issues/new/choose">GitHub</a> &mdash; whichever you prefer. There is also a small repair community on the server.</p>
+</div>
+
+<!-- ============================================================
+     KEY-ROTATION NOTICE  (added 2026-08-31)
+     Published 2026-08-31, BEFORE the re-signed image is on GHCR — the
+     "Status" paragraph covers that gap. REMOVE that paragraph once the
+     release is live.
+     Remove this whole <div class="notice"> block once the bulk of
+     installs have moved over.
+     ============================================================ -->
+<div class="notice">
+  <p><b>Automatic updates are paused &mdash; a one-time manual update is needed</b> <span class="small">(31 August 2026)</span></p>
+
+  <p>Self-hosted BoardRipper containers no longer show the update badge and will not update themselves. Nothing is broken &mdash; your install keeps working exactly as it does today. It simply cannot receive new versions until you update it once by hand.</p>
+
+  <p><b>The fix.</b> From the folder holding your <code>docker-compose.yml</code>:</p>
+<pre>docker compose pull
+docker compose up -d</pre>
+  <p>After that single pull, automatic updates work again exactly as before. This is a one-time step, not a new routine.</p>
+
+  <p><b>Why this happened.</b> Every release is signed offline, and each container trusts only the one signing key it was built with. That key was unfortunately lost and could not be recovered, so it has had to be replaced. No further release can be signed with it &mdash; which also means no notice can be delivered through the in-app update channel, hence this page. A new key has been issued; pulling once moves your container onto an image that trusts it, and updates resume normally from then on.</p>
+
+  <p><b>Status.</b> The re-signed release is being published now. If the pull above does not fetch a new image yet, check back shortly &mdash; this page is updated the moment it is live.</p>
+
+  <p><b>Your data was never exposed.</b> The key signed release manifests only. It granted no access to any installation, and BoardRipper stores nothing remotely &mdash; your boards, schematics and library folders never leave your machine.</p>
+
+  <p><b>New release signing key</b> <span class="small">(ID DC633F5E36B877E8)</span>:</p>
+<pre>untrusted comment: minisign public key DC633F5E36B877E8
+RWTod7g2Xj9j3OAs2gvd4lM3ySDPOlKw2sTpl384PdytAPx/N/qnee+B</pre>
+  <p class="small">Save that as <code>release.pub</code> and verify any release yourself with
+  <code>minisign -V -p release.pub -m manifest.json</code>.</p>
+</div>
+
+<p>BoardRipper opens fourteen boardview formats and the matching PDF schematic, side by side, in a browser. Designed to be self-hosted on a NAS via Docker. Works on desktop and on touch screens.</p>
+
+<p>It is the viewer only. BoardRipper does not ship with any boardview files, schematics, or PDFs &mdash; you bring your own. The bundled board database is reference metadata (board numbers and device models), no copyrighted content.</p>
+
+<p><b>Source code now public</b> &mdash; the full project is on <a href="https://github.com/AlexeyInwerp/BoardRipper">GitHub</a> under AGPL-3.0. Issues and PRs welcome; the repository ships <a href="https://github.com/AlexeyInwerp/BoardRipper/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> and <a href="https://github.com/AlexeyInwerp/BoardRipper/blob/main/SECURITY.md">SECURITY.md</a> with the disclosure policy.</p>
+
+<p><b>Try it now &mdash; no install:</b> open the <a href="https://www.ripperdoc.de/boardripper/web/">browser version</a> (your files stay local &mdash; nothing is uploaded), or <a href="https://www.ripperdoc.de/boardripper/web/boardripper-lite.html" download>download a single offline HTML file</a> and open it from your own computer. Details under <a href="#download">Download</a>.</p>
+
+<div class="thumbs">
+  <a href="screenshots/board.png"><img src="screenshots/board.png" alt="Single board open in BoardRipper"></a>
+  <a href="screenshots/multi-layer.png"><img src="screenshots/multi-layer.png" alt="Multi-layer board with layer sidebar visible"></a>
+  <a href="screenshots/revisions.png"><img src="screenshots/revisions.png" alt="Board with multiple revisions, Revisions tab open"></a>
+  <a href="screenshots/library.png"><img src="screenshots/library.png" alt="Library panel sorting boards by metadata and filename"></a>
+</div>
+<p class="small">Click for full size. Left to right: a single board view, a multi-layer board with the layer sidebar, a board with multiple revisions grouped under the Revisions tab, and the Library panel sorting boards by parsed metadata and filenames.</p>
+
+<hr class="stars">
+
+<section id="what">
+<h2>What is this, and why self-host it?</h2>
+<p>Docker is a way to ship an application as a single image that runs the same on any machine: no installer, no per-OS binary, no dependency hell. You give Docker the image, point a port at it, and it runs. BoardRipper ships as a ~25&nbsp;MB Docker image (~13&nbsp;MB compressed); <code>docker compose up -d</code> and it's online.</p>
+<p>Why run it on a NAS or shop server:</p>
+<ul>
+  <li>One library, every workstation. Boards and schematics live in one place &mdash; open them from the bench laptop, the office desktop, or a tablet next to the microscope.</li>
+  <li>No per-machine install. It's a web page. Send a coworker the URL and they're up.</li>
+  <li>You own the data. Boards stay on your hardware, nothing leaves the network.</li>
+  <li>Touch-friendly. Pinch-zoom on a shop tablet works the same as the mouse on a workstation.</li>
+  <li>One-click container update from the toolbar.</li>
+</ul>
+</section>
+
+<section id="runson">
+<h2>Runs on</h2>
+<p><b>Server side</b> &mdash; Docker on Linux, macOS, or Windows; or the standalone Go binary (Linux x86_64, macOS Intel/ARM, Windows x64). Runs happily on a Synology or QNAP NAS, a Raspberry Pi 5, an old laptop in a closet, or anything else that can run a container.</p>
+<p><b>Client side</b> &mdash; any modern browser (Chrome, Firefox, Safari, Edge) on any OS, including iPad and Android tablets. There&rsquo;s no per-client install &mdash; you open the URL. Minimum versions and a list of iPads and iPhones by model: <a href="compatibility.html">supported browsers and devices</a>.</p>
+<p><b>Old hardware</b> &mdash; the rendering pipeline is GPU-accelerated WebGL, which leans on the integrated GPU rather than the CPU. Bench-tested on 3rd- and 4th-generation Intel laptops (HD 4000 / HD 4400 / HD 4600 era), frame rate sits in the 10&ndash;30&nbsp;fps range depending on the board &mdash; usable but visibly slower than a modern GPU. On those machines you may want to lower the browser zoom or window size and turn off a few of the visual extras (label tier, glyph overlay) in the Settings panel; the Debug panel surfaces frame-time so you can see what&rsquo;s slow.</p>
+</section>
+
+<section id="features">
+<h2>Features</h2>
+<ul>
+  <li>GPU-accelerated rendering &mdash; 10,000+ components at 60&nbsp;fps on a modern GPU (PixiJS / WebGL).</li>
+  <li>Multi-board tabs &mdash; open several boards at once, switch between them.</li>
+  <li>Multi-layer support &mdash; show / hide top, bottom, and inner layers independently. Butterfly mode shows top and bottom side by side.</li>
+  <li>Net highlight &mdash; click a pin and the whole net lights up across the board. A chain-adjacent mode walks through neighbouring nets too.</li>
+  <li>PDF schematic, in sync &mdash; pan, zoom, search, night mode. Right-click a net to search it in the schematic.</li>
+  <li>Detached schematic window &mdash; pop the entire PDF group out into its own OS window with one toggle. Board lives on one display, schematic on another, click-board &rarr; jump-PDF link still works across windows. Mode is symmetric across browser and Electron desktop builds; persisted so the first PDF you open reopens in the popout automatically.</li>
+  <li>Worklists &mdash; track repair lists of components per board: pin it, mark it done, jump between entries. Saves with the board so it's there when you re-open. Reachable from the sidebar tab and a keyboard shortcut.</li>
+  <li>Part comparison &mdash; put one component&rsquo;s pinout next to the same chip on another open board, pin by pin. Where the net names differ, BoardRipper checks what each net actually touches, and reads the naming conventions boards use &mdash; a pin marked unused, a rail written two ways &mdash; so a board that was only renamed does not read as a fault. Switch on &ldquo;Highlight on board&rdquo; to mark the differing pins on the board itself, and hover one to see what it differs to. Diode readings sit side by side where the boards carry them.</li>
+  <li>Touch input &mdash; pinch-zoom, drag-pan, tap to select. Usable on a tablet at the bench.</li>
+  <li>Customizable colors &mdash; per-net rules by name pattern (e.g. <code>GND</code>, <code>VCC</code>, <code>PP*</code>), per-component-type fills (R / C / L / U / Q / D / J), per-layer colors, label / pin / outline tuning. Live preview before applying.</li>
+  <li>Multi-line search &mdash; each line is an extra AND-filter, useful when a component carries value and voltage on separate label lines:
+<pre>20uF
+10V
+C12*</pre>
+  finds capacitors that match all of: 20&micro;F, 10&nbsp;V, designator starting with C12.</li>
+  <li>Drag-and-drop import &mdash; drop a board file or a folder onto the window and it loads. To make dropped files <em>persistent</em> across container restarts, mount one writable folder at <code>/library/incoming</code> (see Docker setup). Without it, drops live only in the browser&rsquo;s IndexedDB cache.</li>
+  <li>Board library &mdash; scan folders, browse by board number or model. Filenames are auto-sorted: board numbers, manufacturers, and revisions are parsed automatically.</li>
+  <li>Board database with heuristics &mdash; a bundled reference DB maps board numbers to manufacturer / ODM / laptop or phone model and groups boards by device.</li>
+  <li>PDF auto-link &mdash; boards and their schematics get matched up automatically when both are present in the same library.</li>
+  <li>IndexedDB cache &mdash; re-open without re-parsing.</li>
+  <li>Self-update &mdash; one-click signed update from the toolbar. No GitHub token required; updates are signed with an offline key and verified by the running container before install.</li>
+</ul>
+</section>
+
+<section id="formats">
+<h2>Supported formats</h2>
+<table>
+  <tr><td>BVR1</td><td><span class="small">.bvr / .bv</span></td><td>Tab-delimited boardview export, coords &times;1000 &rarr; mils</td></tr>
+  <tr><td>BVR3</td><td><span class="small">.bvr / .bv</span></td><td>Keyword-value boardview export, relative pin coords</td></tr>
+  <tr><td>BRD</td><td><span class="small">.brd</span></td><td>Apple / Mac repair, bit-rotation obfuscated binary</td></tr>
+  <tr><td>BDV</td><td><span class="small">.brd / .bdv</span></td><td>Plain-text boardview (BRDOUT / NETS / PARTS / PINS / NAILS)</td></tr>
+  <tr><td>BDV ASC</td><td><span class="small">.bdv</span></td><td>Honhan / Tebo-ICT, line-key cipher</td></tr>
+  <tr><td>FZ</td><td><span class="small">.fz</span></td><td>ASUS, RC6-encrypted, zlib-compressed</td></tr>
+  <tr><td>GenCAD</td><td><span class="small">.cad</span></td><td>GenCAD 1.4 PCB interchange (text)</td></tr>
+  <tr><td>Mentor Neutral</td><td><span class="small">.cad</span></td><td>Mentor Boardstation neutral file (Samsung / Quanta / Compal exports)</td></tr>
+  <tr><td>XZZ</td><td><span class="small">.pcb</span></td><td>XZZ PCB, DES-encrypted boardview. Real per-pin pad geometry, per-part silkscreen, drill / via data, automatic X-fold / Y-fold detection.</td></tr>
+  <tr><td>TVW</td><td><span class="small">.tvw</span></td><td>Teboview binary. Multi-layer, traces, drill data, chamfered / polygon pads, ground-plane copper fills.</td></tr>
+  <tr><td>Cadence Allegro BRD</td><td><span class="small">.brd</span></td><td>Cadence Allegro PCB binary, v16.x / v17.x / v18.x. v15 partial, still in beta.</td></tr>
+  <tr><td>Altium PCB</td><td><span class="small">.PcbDoc / .CMPcbDoc / .CSPcbDoc</span></td><td>Altium Designer 6.0+ (and Circuit Maker / Circuit Studio / SolidWorks PCB Connector). Binary CFB + ASCII v5.0 variants. Phase&nbsp;1 (parts / pins / nets / outline).</td></tr>
+  <tr><td>KiCad</td><td><span class="small">.kicad_pcb</span></td><td>KiCad 4&ndash;9 board file. Parts, pins, nets, outline with cutouts, tracks, vias, copper pours. The only openly documented format here.</td></tr>
+  <tr><td>EAGLE</td><td><span class="small">.brd</span></td><td>Autodesk / CadSoft EAGLE 6.0+ XML board. Parts resolved through library packages, nets, outline, tracks, vias, silkscreen. Pre-6.0 binary files are not supported.</td></tr>
+</table>
+<p class="small"><code>.cad</code> is shared by two formats and <code>.brd</code> by three &mdash; BoardRipper sniffs file content to pick the right parser.</p>
+<p class="small">When the auto-detected orientation is wrong (a handful of Apple X-fold MLBs need a 180° flip), rotate once with the toolbar button and the choice is saved per-file. Next time you open the same file, the override applies automatically.</p>
+</section>
+
+<section id="docker">
+<h2>Docker setup</h2>
+<p>Typical deployment on a NAS or small home server:</p>
+<pre>services:
+  boardripper:
+    image: ghcr.io/alexeyinwerp/boardripper:latest
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./data:/data
+      # Your library: mount EVERYTHING read-only (:ro) by default.
+      - /path/to/MacBooks:/library/MacBooks:ro
+      - /path/to/iPhones:/library/iPhones:ro
+      # The ONLY writable mount the container should ever see:
+      - /path/to/incoming:/library/incoming:rw
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - PORT=8080
+    restart: unless-stopped</pre>
+<p>Then: <code>docker compose up -d</code> &rarr; open <code>http://your-nas:8081</code></p>
+<p>Mount your board folders as subdirectories of <code>/library</code> &mdash; each one shows up as a top-level folder in the Library panel.</p>
+<p>Keep every other mount <code>:ro</code>. <code>/library/incoming</code> is the only path BoardRipper should be able to write to &mdash; that&rsquo;s where dropped files land. The container does not need write access to your existing board folders, your schematics, or anything else.</p>
+<p class="small">Self-update needs the <code>/var/run/docker.sock</code> mount &mdash; that's what lets the container pull the new image and restart itself when you click "update" in the toolbar. Remove it if you'd rather update manually with <code>docker compose pull &amp;&amp; docker compose up -d</code>.</p>
+</section>
+
+<section id="download">
+<h2>Download</h2>
+<p>Pick the install style that fits how you work:</p>
+
+<h3>Run in the browser &mdash; no install</h3>
+<p>The <b>lite build</b>: the full BoardRipper viewer and inspector running entirely in your browser, with no server and no backend. Open your own boardview files and PDFs locally &mdash; nothing is uploaded, nothing leaves your machine. Point it at a folder of boards and schematics and it indexes them in the browser, so you get a library to browse and search without a server. There is no shared library across machines, board database, PDF full-text search, or self-update (those need the Docker build), but all rendering, inspection, net-highlight, layers, themes, and PDF viewing are there.</p>
+<ul>
+  <li><b>Open it now</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/web/">ripperdoc.de/boardripper/web</a>. Loads in the browser; installable as an offline app (PWA).</li>
+  <li><b>Offline single file</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/web/boardripper-lite.html" download>boardripper-lite.html</a> (~7&nbsp;MB). Save it and open it in any browser &mdash; works fully offline, no internet, no server. Put it on a USB stick and take it to the bench.</li>
+</ul>
+<p class="small">Everything runs client-side in your browser. Encrypted ASUS <code>.fz</code> files still need a key pasted or fetched in-app (same as the Docker build). The <b>Offline copy</b> button in the top-right of the web app downloads the same single file.</p>
+
+<h3>Desktop app</h3>
+<p>An Electron wrapper around the same web UI. One-click install, no Docker. Each platform ships as a portable <code>.zip</code> &mdash; unzip and run.</p>
+<ul>
+  <li><b>macOS (Apple Silicon + Intel, universal)</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/desktop/BoardRipper-macOS-universal-latest.zip">BoardRipper-macOS-universal-latest.zip</a></li>
+  <li><b>macOS (Intel-only, legacy 10.13&ndash;11)</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/desktop/BoardRipper-Legacy-macOS-x64-latest.zip">BoardRipper-Legacy-macOS-x64-latest.zip</a></li>
+  <li><b>Windows (x64)</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/desktop/BoardRipper-Windows-x64-latest.zip">BoardRipper-Windows-x64-latest.zip</a></li>
+</ul>
+<p class="small">Primary host is <a href="https://github.com/AlexeyInwerp/BoardRipper/releases/latest">GitHub Releases</a> &mdash; the links above are the failover mirror on ripperdoc.de in case GitHub Releases is unreachable. Same bytes either way. macOS apps are unsigned; first launch needs right-click &rarr; Open. Older versions live in the <a href="https://www.ripperdoc.de/boardripper/archive.html">version archive</a>.</p>
+
+<h3>Docker / self-hosted</h3>
+<p>For NAS, lab benches, and multi-user setups. Pulls a ~15&nbsp;MB scratch-based image; self-updates from the running container.</p>
+<ul>
+  <li><b>Container registry</b> (recommended) &mdash; <code>docker pull ghcr.io/alexeyinwerp/boardripper:latest</code>. Public, no login.</li>
+  <li><b>Tarball mirror</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/releases/latest.tar.gz">latest.tar.gz</a> (OCI image archive, ~13&nbsp;MB), shipped alongside a signed <a href="https://www.ripperdoc.de/boardripper/manifest.json">manifest.json</a>. Use this if your network blocks container registries; load with <code>docker load &lt; latest.tar.gz</code>.</li>
+</ul>
+<p class="small">Both downloads ship the same image. The running container verifies an Ed25519 signature against a key compiled into its own binary before installing any update &mdash; a hijacked mirror cannot deliver a forged update.</p>
+
+<h3>Drop-to-update fallback</h3>
+<p>For Docker installs that can&rsquo;t reach the registry or the mirror (firewalled networks, air-gapped shops, or recovering from a broken self-update), download the bundle and drop it onto the BoardRipper window:</p>
+<ul>
+  <li><a href="https://www.ripperdoc.de/boardripper/releases/latest-update.tar">latest-update.tar</a> &mdash; signed bundle (manifest + signature + image), ~13&nbsp;MB</li>
+</ul>
+<p class="small">Drag the file anywhere on the BoardRipper UI. A confirmation prompt appears; click OK and the running container verifies the signature, applies the update, and restarts. The browser reloads after ~30&nbsp;s. Same trust envelope as the in-app updater &mdash; the manifest signature is what grants trust, the file itself is treated as untrusted bytes until verification passes.</p>
+
+<h3>Older versions and changelog</h3>
+<ul>
+  <li><b>Version archive</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/archive.html">every release</a> (tarball / drop-bundle / source links).</li>
+  <li><b>Release notes</b> &mdash; <a href="https://www.ripperdoc.de/boardripper/changelog.html">changelog</a>.</li>
+</ul>
+</section>
+
+<section id="feedback">
+<h2>Feedback</h2>
+<ul>
+  <li>Bugs and feature requests: <a href="https://github.com/AlexeyInwerp/BoardRipper/issues/new/choose">open an issue on GitHub</a> &mdash; templates for bug reports, feature requests, and new board formats.</li>
+  <li>New format requests: there&rsquo;s a dedicated <a href="https://github.com/AlexeyInwerp/BoardRipper/issues/new?template=format_request.yml">format-request template</a>. Real-world sample files are how new parsers get written &mdash; please attach what you can.</li>
+  <li>Security disclosures: <a href="mailto:mail@ripperdoc.de">mail@ripperdoc.de</a> rather than the public tracker &mdash; see <a href="https://github.com/AlexeyInwerp/BoardRipper/blob/main/SECURITY.md">SECURITY.md</a> for the policy.</li>
+  <li>Discord: <b>@inwerp</b> on the <a href="https://discord.gg/BYEkKTMNNY">RipperDoc</a> server &mdash; feature requests, quick questions about deployment or file formats, and a small repair community.</li>
+  <li>Email: <a href="mailto:mail@ripperdoc.de">mail@ripperdoc.de</a> for anything not bug-tracker shaped.</li>
+</ul>
+</section>
+
+<hr class="stars">
+
+<section id="support">
+<h2>Support the project</h2>
+<div class="callout">
+<p>Honest framing: I build BoardRipper mostly for myself. It&rsquo;s the viewer I want on my own bench, and it would exist even if nobody else ever opened it. It is free software under AGPL-3.0 and it stays that way &mdash; no paywall, no accounts, no pro tier, no telemetry, no ads.</p>
+<p>It isn&rsquo;t free to make, though. The code is generated with <a href="https://www.anthropic.com/claude-code">Claude Code</a> and the tokens run me roughly <b>&euro;100 a month</b> out of pocket, on top of hosting and the evenings spent testing on real boards. So if you look at BoardRipper and think it&rsquo;s a good, useful piece of software &mdash; or it already saved you a repair job or two &mdash; support is <b>really</b> appreciated. It goes directly into keeping development going: more formats, more fixes, more releases.</p>
+<p style="font-size:15px"><b>&rarr; <a href="https://buymeacoffee.com/inwerp">Buy me a coffee</a></b> &mdash; any amount, one-off or monthly. No account needed.</p>
+<p class="small">Rather not send money? Completely fine, and nothing is locked either way. Bug reports, boards that fail to parse, and sample files for unsupported formats are worth just as much to me &mdash; see <a href="#feedback">Feedback</a>.</p>
+</div>
+</section>
+
+<section id="credits">
+<h2>Credits &amp; references</h2>
+<p>BoardRipper exists because of the work the boardview community has already done. Each entry below was consulted during development; full attribution and license details live in <a href="https://www.ripperdoc.de/boardripper/third_party.html">THIRD_PARTY.md</a>.</p>
+
+<h3>Parser references</h3>
+<ul>
+  <li><a href="https://gitlab.com/kicad/code/kicad">KiCad</a> &mdash; <span class="small">GPL-3.0</span> &mdash; Cadence Allegro BRD reader (<code>pcbnew/pcb_io/allegro/</code>), transliterated to TypeScript. The reason BoardRipper as a whole is AGPL-3.0.</li>
+  <li><a href="https://github.com/OpenBoardView/OpenBoardView">OpenBoardView</a> &mdash; <span class="small">MIT</span> &mdash; reference implementations for BVR1 / BVR3, BRD (Apple), BDV plain-text, BDV ASC (Honhan / Tebo-ICT), FZ (ASUS), GenCAD, XZZ.</li>
+  <li><a href="https://github.com/nitrocaster/eagleview">eagleview</a> by Pavel Kovalenko &mdash; <span class="small">MIT</span> &mdash; TVW / Teboview parser source.</li>
+  <li><a href="https://github.com/bernayigit/brd_parser">brd_parser</a> by Jeff Wheeler &mdash; <span class="small">MIT</span> &mdash; cross-validation reference for Allegro block layout.</li>
+  <li><a href="https://gist.github.com/piernov/37849a3b92375e18515160b8a1efde18">piernov&rsquo;s Honhan BDV gist</a> and <a href="https://github.com/OpenBoardView/OpenBoardView/issues/2">OpenBoardView issue #2</a> &mdash; identified the BDV ASC signature and line-key cipher.</li>
+  <li>Mentor Boardstation Neutral &mdash; original reverse engineering, no third-party code or text incorporated.</li>
+</ul>
+
+<h3>Cryptographic standards</h3>
+<ul>
+  <li><a href="https://people.csail.mit.edu/rivest/pubs/RRSY98.pdf">RC6</a> by Rivest, Robshaw, Sidney, Yin &mdash; FZ format.</li>
+  <li><a href="https://csrc.nist.gov/pubs/fips/46-3/final">DES (FIPS&nbsp;PUB&nbsp;46-3)</a> &mdash; XZZ format.</li>
+  <li>GenCAD 1.4 specification &mdash; CAD format. (No canonical online reference; the format is documented in <code>docs/formats/CAD_FORMAT.md</code>.)</li>
+</ul>
+
+<h3>Rendering &amp; runtime</h3>
+<ul>
+  <li><a href="https://pixijs.com/">PixiJS</a> &mdash; <span class="small">MIT</span> &mdash; WebGL renderer.</li>
+  <li><a href="https://github.com/davidfig/pixi-viewport">pixi-viewport</a> &mdash; <span class="small">MIT</span> &mdash; pan / zoom / culling.</li>
+  <li><a href="https://react.dev/">React</a> &mdash; <span class="small">MIT</span> &mdash; UI framework.</li>
+  <li><a href="https://vitejs.dev/">Vite</a> &mdash; <span class="small">MIT</span> &mdash; build pipeline and dev server.</li>
+  <li><a href="https://www.typescriptlang.org/">TypeScript</a> &mdash; <span class="small">Apache-2.0</span> &mdash; type system.</li>
+  <li><a href="https://dockview.dev/">Dockview</a> &mdash; <span class="small">MIT</span> &mdash; dockable / floating / popout panels.</li>
+  <li><a href="https://mozilla.github.io/pdf.js/">pdf.js</a> &mdash; <span class="small">Apache-2.0</span> &mdash; PDF rendering and text extraction.</li>
+  <li><a href="https://pdf-lib.js.org/">pdf-lib</a> &mdash; <span class="small">MIT</span> &mdash; PDF manipulation.</li>
+  <li><a href="https://opentype.js.org/">opentype.js</a> &mdash; <span class="small">MIT</span> &mdash; font glyph extraction.</li>
+  <li><a href="https://tabler.io/icons">Tabler Icons</a> &mdash; <span class="small">MIT</span> &mdash; icon set.</li>
+</ul>
+
+<h3>Backend</h3>
+<ul>
+  <li><a href="https://pkg.go.dev/std">Go standard library</a> &mdash; <span class="small">BSD-3-Clause</span> &mdash; HTTP server, crypto, encoding.</li>
+  <li><a href="https://gitlab.com/cznic/sqlite">modernc.org/sqlite</a> &mdash; <span class="small">BSD-3-Clause</span> &mdash; pure-Go SQLite driver, used by the board reference database.</li>
+  <li><a href="https://pkg.go.dev/rsc.io/pdf">rsc.io/pdf</a> &mdash; <span class="small">BSD-3-Clause</span> &mdash; PDF text extraction for the databank indexer.</li>
+</ul>
+
+<h3>Desktop wrapper</h3>
+<ul>
+  <li><a href="https://www.electronjs.org/">Electron</a> &mdash; <span class="small">MIT</span></li>
+  <li><a href="https://github.com/electron/packager">@electron/packager</a> &mdash; <span class="small">MIT</span></li>
+  <li><a href="https://github.com/electron/universal">@electron/universal</a> &mdash; <span class="small">MIT</span> &mdash; macOS universal binary.</li>
+</ul>
+
+<p class="small">Corrections and missing attributions welcome &mdash; <a href="mailto:mail@ripperdoc.de">email me</a>.</p>
+</section>
+
+<section id="about">
+<h2>About this software</h2>
+<p>I have a programming background, but BoardRipper is not hand-written. The whole codebase &mdash; parsers, renderer, panels, backend &mdash; was generated with <a href="https://www.anthropic.com/claude-code">Claude Code</a>, working from format specs and reference implementations from the boardview community. I review, test, and direct it; the lines of code came out of an LLM.</p>
+<p>For context: I&rsquo;m a father of two and I work 50&ndash;60 hours a week. Hand-writing a project of this scope was never going to happen &mdash; this was the only way it was ever going to exist. Sceptics will dismiss anything in this category as &ldquo;AI slop&rdquo;; I think BoardRipper is a fair counterexample. Eleven boardview parsers, ten thousand components rendered at 60&nbsp;fps, and not one line of code written by hand. It works on real boards in real shops. That&rsquo;s the answer I have for the slop critique &mdash; not arguing about it, just shipping something useful.</p>
+<p>Treat that as you would any AI-assisted software: it works on the boards I&rsquo;ve tested, it has bugs I haven&rsquo;t found yet, and the right level of trust is &ldquo;a useful viewer, not a forensic tool.&rdquo; Bug reports welcome.</p>
+<p>Thanks to <b>Maksim Shevelev</b> and <b>Joseph Hughes</b> for testing and bug reports.</p>
+</section>
+
+<hr class="stars">
+
+<footer>
+<p class="small">BoardRipper is free software, AGPL-3.0. Built by <a href="https://www.ripperdoc.de">Alexey Lavrov / RipperDoc Munich</a>. If it saves you time, <a href="https://buymeacoffee.com/inwerp">buy me a coffee</a> &mdash; development costs me about &euro;100 a month in tokens (<a href="#support">why</a>).</p>
+</footer>
+
+</main>
+</body>
+</html>

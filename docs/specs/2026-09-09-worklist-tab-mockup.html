@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Worklist Tab Redesign</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --page-bg: #f7f8fa;
+  --page-panel: #ffffff;
+  --page-fg: #14161c;
+  --page-muted: #59606e;
+  --page-rule: #dee2ea;
+  --page-accent: #1f6fd0;
+  --page-bad: #b4232f;
+  --page-good: #1a7a4c;
+  --page-keep: #6b4ea8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page-bg: #0b0d12;
+    --page-panel: #12151d;
+    --page-fg: #e6e8ee;
+    --page-muted: #99a1b0;
+    --page-rule: #1e2331;
+    --page-accent: #64a8ff;
+    --page-bad: #ff7b85;
+    --page-good: #56d39a;
+    --page-keep: #b79cf0;
+  }
+}
+:root[data-theme="dark"] {
+  --page-bg: #0b0d12; --page-panel: #12151d; --page-fg: #e6e8ee; --page-muted: #99a1b0;
+  --page-rule: #1e2331; --page-accent: #64a8ff; --page-bad: #ff7b85; --page-good: #56d39a; --page-keep: #b79cf0;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page-bg); color: var(--page-fg);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 15px; line-height: 1.6;
+}
+main { max-width: 1180px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 40px) 80px; }
+h1 { font-size: 27px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.015em; text-wrap: balance; }
+h2 {
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--page-muted); margin: 0 0 14px; padding-bottom: 7px; border-bottom: 1px solid var(--page-rule);
+}
+h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+p { margin: 0 0 12px; max-width: 68ch; }
+.lede { color: var(--page-muted); font-size: 16px; max-width: 68ch; margin-bottom: 4px; }
+.stamp { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; color: var(--page-muted); letter-spacing: 0.03em; margin: 0 0 34px; }
+section { margin-bottom: 46px; }
+a { color: var(--page-accent); }
+:focus-visible { outline: 2px solid var(--page-accent); outline-offset: 2px; border-radius: 3px; }
+
+ol.findings, ul.keeps { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; background: var(--page-rule); border: 1px solid var(--page-rule); border-radius: 6px; overflow: hidden; }
+ol.findings { counter-reset: f; }
+ol.findings li { counter-increment: f; background: var(--page-panel); padding: 11px 14px 11px 44px; position: relative; font-size: 14px; }
+ol.findings li::before { content: counter(f, decimal-leading-zero); position: absolute; left: 14px; top: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--page-muted); }
+ul.keeps li { background: var(--page-panel); padding: 11px 14px 11px 40px; position: relative; font-size: 14px; }
+ul.keeps li::before { content: "✓"; position: absolute; left: 15px; top: 11px; color: var(--page-keep); font-size: 13px; }
+.findings b, .keeps b { font-weight: 600; }
+.findings .why, .keeps .why { color: var(--page-muted); }
+
+.rail { display: flex; gap: 26px; align-items: flex-start; overflow-x: auto; padding-bottom: 10px; }
+.slab { flex: 0 0 auto; }
+.slab-head { margin-bottom: 10px; max-width: 300px; }
+.slab-head .tag { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--page-muted); margin-bottom: 2px; }
+.slab-head p { font-size: 13px; color: var(--page-muted); margin: 2px 0 0; max-width: 300px; }
+.verdict { font-size: 13px; margin-top: 10px; max-width: 300px; color: var(--page-muted); }
+.verdict.keep { color: var(--page-good); }
+.verdict.drop { color: var(--page-bad); }
+
+/* ── SPECIMENS: BoardRipper's real dark tokens, from index.css ─────────── */
+.app {
+  --bg-secondary: #0f0f18; --text-primary: #e0e0e0; --text-secondary: #a0a0b0;
+  --accent: #4a9eff; --border: #1a1a28;
+  --surface-hover: rgba(74,158,255,0.12); --surface-active: rgba(74,158,255,0.22);
+  --mark-none: #ffaa00; --mark-replaced: #ff5566; --mark-reworked: #ffaa33; --mark-cleaned: #33cc88;
+  --water: #5fb6ff; --surge: #ffcf3a;
+  width: 300px; display: flex; flex-direction: column;
+  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text-primary); font-size: 13px; line-height: 1.45; overflow: hidden;
+  box-shadow: 0 10px 30px -18px rgba(0,0,0,0.8);
+}
+.app.tall { height: 452px; }
+.app.anat { width: 340px; }
+.app * { box-sizing: border-box; }
+.ico { width: 15px; height: 15px; display: block; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ico.s13 { width: 13px; height: 13px; } .ico.s12 { width: 12px; height: 12px; }
+
+.tabs { display: flex; gap: 2px; padding: 0 6px; border-bottom: 1px solid var(--border); flex: none; }
+.tab { position: relative; width: 44px; height: 40px; padding: 7px 0 0; display: inline-flex; flex-direction: column; align-items: center; border: none; background: none; color: var(--text-secondary); cursor: pointer; border-bottom: 3px solid transparent; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab .cap { position: absolute; bottom: 3px; font-size: 9px; font-weight: 600; }
+
+.qbtn { width: 26px; height: 24px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--text-secondary); cursor: pointer; padding: 0; }
+.qbtn:hover { background: var(--surface-hover); color: var(--text-primary); }
+.qbtn.on { background: var(--surface-active); color: var(--accent); border-color: var(--accent); }
+.lbtn { height: 24px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; flex: none; }
+.lbtn:hover { background: var(--surface-hover); color: var(--text-primary); }
+.lbtn.on { background: var(--surface-active); color: var(--accent); border-color: var(--accent); }
+
+.scroll { flex: 1; overflow-y: auto; min-height: 0; }
+.scroll::-webkit-scrollbar { width: 8px; }
+.scroll::-webkit-scrollbar-thumb { background: #23233a; border-radius: 4px; }
+
+/* today's chrome, reproduced from the panel's inline styles */
+.t-band { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.t-pill { background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; }
+.t-btn { border: 1px solid #444; background: transparent; color: #ddd; border-radius: 3px; font-size: 11px; padding: 2px 7px; cursor: pointer; font-family: inherit; }
+.t-btn.danger { color: #ff5566; }
+.t-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.t-tab { border: 1px solid #444; background: transparent; color: #ddd; border-radius: 3px; font-size: 12px; padding: 3px 8px; cursor: pointer; font-family: inherit; }
+.t-tab.active { background: var(--surface-active); border-color: var(--accent); }
+.t-head { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+
+/* the crafted row — identical in every variant */
+.r { border-bottom: 1px solid #171722; }
+.r-main { display: flex; align-items: center; gap: 6px; padding: 5px 9px 5px 10px; cursor: pointer; }
+.r-main:hover { background: rgba(255,255,255,0.028); }
+.r-mark { width: 22px; height: 21px; flex: none; border: 1px solid var(--border); border-radius: 4px; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--mark-none); }
+.r-mark.replaced { color: var(--mark-replaced); border-color: var(--mark-replaced); }
+.r-mark.reworked { color: var(--mark-reworked); border-color: var(--mark-reworked); }
+.r-mark.cleaned  { color: var(--mark-cleaned);  border-color: var(--mark-cleaned); }
+.r-mark .dot { opacity: 0.45; font-size: 13px; line-height: 1; }
+.r-flag { width: 21px; height: 21px; flex: none; border: 1px solid transparent; border-radius: 4px; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.34; color: var(--text-primary); }
+.r-flag:hover { opacity: 0.75; background: var(--surface-hover); }
+.r-flag.on { opacity: 1; }
+.r-flag.on.water { color: var(--water); border-color: rgba(95,182,255,0.35); }
+.r-flag.on.surge { color: var(--surge); border-color: rgba(255,207,58,0.35); }
+.r-ref { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-note { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); flex: none; max-width: 108px; }
+.r-note .peek { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.75; }
+.r-x { flex: none; color: var(--text-secondary); opacity: 0.45; display: inline-flex; }
+.r-main:hover .r-x { opacity: 0.9; }
+.r-meas { display: flex; gap: 5px; padding: 0 10px 5px 37px; }
+.r-slot { display: inline-flex; align-items: center; gap: 3px; }
+.r-chip { border: 1px solid var(--border); border-radius: 3px; font-size: 10px; padding: 0 4px; color: var(--text-secondary); font-family: 'IBM Plex Mono', monospace; }
+.r-in { width: 48px; background: #0b0b14; border: 1px solid var(--border); border-radius: 3px; color: #ddd; font-size: 11px; padding: 1px 4px; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+.r-in.req { border-color: var(--accent); color: var(--accent); }
+.r-in::placeholder { color: #4a4a5c; }
+.sec { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); padding: 8px 10px 3px; }
+
+/* shared new chrome */
+.w-head { display: flex; align-items: center; gap: 5px; padding: 6px 8px 6px 10px; border-bottom: 1px solid var(--border); flex: none; }
+.w-name { font-weight: 600; font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-switch { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 10px; border-bottom: 1px solid var(--border); flex: none; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
+.w-switch:hover { background: var(--surface-hover); }
+.w-switch .cur { color: var(--text-primary); font-weight: 500; }
+.w-switch .n { font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+.w-ticket { display: flex; align-items: center; gap: 5px; padding: 5px 10px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); flex: none; }
+.w-ticket b { color: var(--text-primary); font-weight: 600; font-size: 12px; }
+.w-ticket .peek { opacity: 0.55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* scrolling tab strip (variant B) */
+.w-strip { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); flex: none; padding: 5px 6px; }
+.w-striptabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.w-striptabs::-webkit-scrollbar { display: none; }
+.w-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 11px; font-size: 12px; color: var(--text-secondary); background: transparent; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.w-chip.active { background: var(--surface-active); border-color: var(--accent); color: var(--accent); }
+.w-chip .n { font-family: 'IBM Plex Mono', monospace; font-size: 10px; opacity: 0.75; }
+.w-stripend { display: flex; gap: 2px; flex: none; border-left: 1px solid var(--border); padding-left: 5px; }
+
+/* index list (variant C) */
+.w-idx { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-bottom: 1px solid #171722; cursor: pointer; }
+.w-idx:hover { background: rgba(255,255,255,0.03); }
+.w-idx.cur { background: var(--surface-hover); box-shadow: inset 2px 0 0 var(--accent); }
+.w-idx .body { flex: 1; min-width: 0; }
+.w-idx .nm { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-idx .meta { font-size: 11px; color: var(--text-secondary); font-family: 'IBM Plex Mono', monospace; }
+.w-idx .bar { width: 30px; height: 3px; background: #1b1b2a; border-radius: 2px; overflow: hidden; flex: none; }
+.w-idx .bar i { display: block; height: 100%; background: var(--mark-cleaned); }
+.w-back { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 12px; cursor: pointer; flex: none; }
+.w-back:hover { color: var(--text-primary); }
+
+.w-menu { width: 176px; background: #131322; border: 1px solid #1a1a28; border-radius: 3px; padding: 3px; box-shadow: 0 10px 30px -8px #000; font-size: 12px; color: #e0e0e0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+.w-menu div { padding: 4px 8px; border-radius: 2px; }
+.w-menu div:hover { background: rgba(74,158,255,0.12); }
+.w-menu .sep { height: 1px; background: #1a1a28; padding: 0; margin: 3px 0; }
+.w-menu .danger { color: #ff7b85; }
+
+/* anatomy callouts */
+.anat-wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+.callouts { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; min-width: 300px; flex: 1; max-width: 52ch; counter-reset: c; }
+.callouts li { counter-increment: c; position: relative; padding-left: 26px; font-size: 13.5px; }
+.callouts li::before { content: counter(c); position: absolute; left: 0; top: 1px; width: 17px; height: 17px; border-radius: 50%; background: var(--page-keep); color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+.callouts .why { color: var(--page-muted); }
+.numtag { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: #6b4ea8; color: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 9px; margin-left: 5px; flex: none; }
+
+.q { border-left: 3px solid var(--page-accent); background: var(--page-panel); border-radius: 0 5px 5px 0; padding: 12px 16px; margin: 0 0 16px; }
+.q p:last-child { margin-bottom: 0; }
+.pair { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.pair .app { width: 262px; }
+.pair figcaption { font-size: 12.5px; color: var(--page-muted); margin-top: 8px; max-width: 262px; }
+figure { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 720px) { main { padding: 26px 14px 60px; } .rail { gap: 18px; } }
+
+/* ── added for the final pass ──────────────────────────────────────────── */
+/* A selected row: the one you are working on. Accent edge, not a fill, so the
+   mark colours stay the loudest thing in the list. */
+.r.sel { background: rgba(74,158,255,0.07); box-shadow: inset 2px 0 0 var(--accent); }
+
+/* Readings a net actually holds: chips, only the ones with a value. */
+.r-vals { display: flex; gap: 5px; padding: 0 10px 5px 37px; flex-wrap: wrap; }
+.r-val {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--border); border-radius: 3px; padding: 0 5px;
+  background: #0b0b14; font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.r-val .k { color: var(--text-secondary); font-size: 10px; }
+.r-val.asked { border-color: var(--accent); color: var(--accent); }
+.r-val.asked .k { color: var(--accent); }
+
+/* The three-slot editor, shown only while the row is selected. */
+.r-edit { display: flex; gap: 5px; padding: 1px 10px 6px 37px; align-items: center; }
+.r-edit .hint { font-size: 10px; color: var(--text-secondary); opacity: 0.7; margin-left: 2px; }
+
+/* Worklist line as a search field. */
+.w-find { display: flex; align-items: center; gap: 7px; padding: 5px 8px 5px 10px; border-bottom: 1px solid var(--border); flex: none; }
+.w-find input {
+  flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+  color: var(--text-primary); font: inherit; font-size: 12.5px; padding: 0;
+}
+.w-find input::placeholder { color: var(--text-secondary); opacity: 0.8; }
+.w-find .caret { width: 1px; height: 14px; background: var(--accent); animation: wl-caret 1.1s steps(1) infinite; }
+@keyframes wl-caret { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .w-find .caret { animation: none; } }
+
+/* Results under the search line. */
+.w-res { border-bottom: 1px solid var(--border); }
+.w-hit { display: flex; align-items: baseline; gap: 7px; padding: 5px 10px; cursor: pointer; }
+.w-hit:hover, .w-hit.on { background: var(--surface-hover); }
+.w-hit .nm { font-size: 12.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-hit .nm mark { background: transparent; color: var(--accent); font-weight: 600; }
+.w-hit .bd { font-size: 10.5px; color: var(--text-secondary); font-family: 'IBM Plex Mono', monospace; }
+.w-hit .n { font-size: 10.5px; color: var(--text-secondary); font-family: 'IBM Plex Mono', monospace; flex: none; }
+.w-acts { padding: 3px; }
+.w-act { display: flex; align-items: center; gap: 7px; padding: 4px 8px; border-radius: 3px; font-size: 12px; color: var(--text-primary); cursor: pointer; }
+.w-act:hover { background: var(--surface-hover); }
+.w-act.link { color: var(--accent); }
+
+.two-up { display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-start; }
+.two-up figcaption { font-size: 12.5px; color: var(--page-muted); margin-top: 8px; max-width: 300px; }
+.state-tag {
+  display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--page-muted); margin-bottom: 6px;
+}
+.changed { border-left: 3px solid var(--page-keep); background: var(--page-panel); border-radius: 0 5px 5px 0; padding: 12px 16px; margin: 0 0 20px; }
+.changed p:last-child { margin-bottom: 0; }
+</style></head><body><main>
+
+<h1>Worklist, final check</h1>
+<p class="lede">Two changes since the last pass: readings only appear when there is a reading, and the worklist line becomes a search. Everything else is as agreed, and the row itself is still untouched.</p>
+<p class="stamp">2026-09-16 · final check before building · specimens use the real tokens from index.css</p>
+
+<section>
+  <h2>Change one · readings appear when there is something to show</h2>
+  <div class="changed">
+    <p>The three slots no longer render on every net. A net shows only the readings it holds, as values rather than boxes, and the empty slots appear under the row you have selected — where you are about to measure something anyway.</p>
+  </div>
+  <div class="two-up">
+    <figure>
+      <span class="state-tag">Nothing measured</span>
+      <div class="app" style="height:auto">
+        <div class="r"><div class="r-main"><button class="r-mark none"><span class="dot">●</span></button><button class="r-flag surge"><svg class="ico s13" viewBox="0 0 24 24"><path d="M13 3l-9 12h7l-1 6l9-12h-7z"/></svg></button><span class="r-ref">PPBUS_G3H</span><span class="r-note"><svg class="ico s12" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg><span class="peek">present at Q7000</span></span><span class="r-x"><svg class="ico s12" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></span></div></div>
+      </div>
+      <figcaption>One line. This is the common case on a fresh worklist, and it used to cost two lines and three empty boxes.</figcaption>
+    </figure>
+    <figure>
+      <span class="state-tag">Has readings</span>
+      <div class="app" style="height:auto">
+        <div class="r"><div class="r-main"><button class="r-mark replaced"><svg class="ico s13" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button><button class="r-flag surge on"><svg class="ico s13" viewBox="0 0 24 24"><path d="M13 3l-9 12h7l-1 6l9-12h-7z"/></svg></button><span class="r-ref">PP3V3_S5</span><span class="r-note"><svg class="ico s12" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg><span class="peek">short to ground</span></span><span class="r-x"><svg class="ico s12" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></span></div><div class="r-vals"><span class="r-val asked"><span class="k">⌁</span>0.000</span><span class="r-val"><span class="k">Ω</span>0.4</span></div></div>
+      </div>
+      <figcaption>Only what was measured, as values. The accent still marks the one the agent asked for. Volts is absent because nobody measured volts.</figcaption>
+    </figure>
+    <figure>
+      <span class="state-tag">Selected</span>
+      <div class="app" style="height:auto">
+        <div class="r sel"><div class="r-main"><button class="r-mark replaced"><svg class="ico s13" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button><button class="r-flag surge on"><svg class="ico s13" viewBox="0 0 24 24"><path d="M13 3l-9 12h7l-1 6l9-12h-7z"/></svg></button><span class="r-ref">PP3V3_S5</span><span class="r-note"><svg class="ico s12" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg><span class="peek">short to ground</span></span><span class="r-x"><svg class="ico s12" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></span></div><div class="r-edit"><span class="r-slot"><span class="r-chip">V</span><input class="r-in" value="" placeholder="—" readonly></span><span class="r-slot"><span class="r-chip">⌁</span><input class="r-in req" value="0.000" placeholder="—" readonly></span><span class="r-slot"><span class="r-chip">Ω</span><input class="r-in" value="0.4" placeholder="—" readonly></span><span class="hint">record</span></div></div>
+      </div>
+      <figcaption>The row you are on opens all three slots, each carrying whatever it already holds, so recording a missing one is a click and a number. Click away and it folds back to the values alone.</figcaption>
+    </figure>
+  </div>
+  <p style="margin-top:18px">Parts are unaffected: they never had readings. A net with nothing measured is now exactly as tall as a part, so a mixed list reads as one list.</p>
+</section>
+
+<section>
+  <h2>Change two · the worklist line is a search</h2>
+  <div class="changed">
+    <p>Clicking the line puts a cursor in it. Before you type it lists the worklists you touched most recently; type and it searches, across boards as well as this one. The menu items stay at the foot, where they were fine.</p>
+  </div>
+  <div class="rail">
+
+    <div class="slab">
+      <div class="slab-head"><span class="tag">Closed</span><h3>The line at rest</h3><p>Names the open worklist and how much is in it.</p></div>
+      <div class="app" style="height:300px">
+        <div class="w-head">
+          <span class="w-name">No power — 820-01598</span>
+          <button class="lbtn on"><svg class="ico s13" viewBox="0 0 24 24"><path d="M3 12h4l3 8l4-16l3 8h4"/></svg>Highlight</button>
+          <button class="qbtn"><svg class="ico s13" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+        </div>
+        <div class="w-switch">
+          <svg class="ico s13" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg><span class="cur">No power</span><span class="n">6</span>
+          <span style="opacity:.5;margin-left:auto">2 more</span>
+        </div>
+        <div class="w-ticket"><svg class="ico s12" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg><b>Ticket note</b><span class="peek">dead on arrival, no PPBUS…</span></div>
+        <div class="scroll">
+          <div class="r"><div class="r-main"><button class="r-mark replaced"><svg class="ico s13" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg></button><button class="r-flag water on"><svg class="ico s13" viewBox="0 0 24 24"><path d="M7.5 12.5a4.5 4.5 0 1 0 9 0c0-3-4.5-8.5-4.5-8.5s-4.5 5.5-4.5 8.5"/></svg></button><span class="r-ref">U5000</span><span class="r-note"><svg class="ico s12" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg><span class="peek">got hot, d…</span></span><span class="r-x"><svg class="ico s12" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></span></div></div>
+          <div class="r"><div class="r-main"><button class="r-mark replaced"><svg class="ico s13" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button><button class="r-flag surge on"><svg class="ico s13" viewBox="0 0 24 24"><path d="M13 3l-9 12h7l-1 6l9-12h-7z"/></svg></button><span class="r-ref">PP3V3_S5</span><span class="r-note"><svg class="ico s12" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></svg><span class="peek">short to ground</span></span><span class="r-x"><svg class="ico s12" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></span></div><div class="r-vals"><span class="r-val asked"><span class="k">⌁</span>0.000</span></div></div>
+        </div>
+      </div>
+      <p class="verdict">A magnifier, not a chevron, so it reads as a thing you can type into.</p>
+    </div>
+
+    <div class="slab">
+      <div class="slab-head"><span class="tag">Clicked</span><h3>Recent first</h3><p>No typing yet, so it offers what you were last working on.</p></div>
+      <div class="app" style="height:300px">
+        <div class="w-head">
+          <span class="w-name">No power — 820-01598</span>
+          <button class="lbtn on"><svg class="ico s13" viewBox="0 0 24 24"><path d="M3 12h4l3 8l4-16l3 8h4"/></svg>Highlight</button>
+          <button class="qbtn"><svg class="ico s13" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+        </div>
+        <div class="w-find"><svg class="ico s13" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg><input placeholder="Search worklists" readonly><span class="caret"></span></div>
+        <div class="w-res">
+          <div class="w-hit on"><span class="nm">No power</span><span class="n">6</span></div>
+          <div class="w-hit"><span class="nm">USB-C not charging</span><span class="n">4</span></div>
+          <div class="w-hit"><span class="nm">Backlight</span><span class="n">2</span></div>
+          <div class="w-hit"><span class="nm">Water damage</span><span class="bd">A2141</span><span class="n">9</span></div>
+        </div>
+        <div class="w-acts">
+          <div class="w-act"><svg class="ico s12" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New worklist</div>
+          <div class="w-act"><svg class="ico s12" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>Paste a worklist</div>
+          <div class="w-act link"><svg class="ico s12" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>All worklists…</div>
+        </div>
+      </div>
+      <p class="verdict">Most recently touched first, this board's and others'. The open one is highlighted so you can see where you are.</p>
+    </div>
+
+    <div class="slab">
+      <div class="slab-head"><span class="tag">Typed</span><h3>Searching</h3><p>Matches anywhere in the name, across every board.</p></div>
+      <div class="app" style="height:300px">
+        <div class="w-head">
+          <span class="w-name">No power — 820-01598</span>
+          <button class="lbtn on"><svg class="ico s13" viewBox="0 0 24 24"><path d="M3 12h4l3 8l4-16l3 8h4"/></svg>Highlight</button>
+          <button class="qbtn"><svg class="ico s13" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+        </div>
+        <div class="w-find"><svg class="ico s13" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg><input value="back" readonly><span class="caret"></span></div>
+        <div class="w-res">
+          <div class="w-hit on"><span class="nm"><mark>Back</mark>light</span><span class="n">2</span></div>
+          <div class="w-hit"><span class="nm">No <mark>back</mark>light — A1990</span><span class="bd">820-01041</span><span class="n">5</span></div>
+          <div class="w-hit"><span class="nm">Key<mark>back</mark> light dim</span><span class="bd">820-02100</span><span class="n">3</span></div>
+        </div>
+        <div class="w-acts">
+          <div class="w-act"><svg class="ico s12" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New worklist “back”</div>
+          <div class="w-act link"><svg class="ico s12" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>All worklists…</div>
+        </div>
+      </div>
+      <p class="verdict">A hit on another board says which board. Opening it opens that board first. New worklist takes what you typed as its name, so naming needs no prompt.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Unchanged from the agreed design</h2>
+  <ul class="keeps">
+    <li><b>The row is exactly as it is.</b> <span class="why">Mark cycle and its four colours, the condition flag always there to press, monospace designator, note with its peek, remove. Nothing hidden, nothing reordered.</span></li>
+    <li><b>Highlight stays a named control</b> <span class="why">in the header, lit when on, with Copy, Wipe and delete in the menu beside it.</span></li>
+    <li><b>No browser dialogs.</b> <span class="why">Naming happens in the search line or in the header, the way renaming already works. Wipe and delete ask inside the panel.</span></li>
+    <li><b>The Tools catalog is the index.</b> <span class="why">Rows get counts, progress and a click; “All worklists…” goes there.</span></li>
+    <li><b>Real stylesheet classes</b> <span class="why">so the panel follows the theme, and one row component instead of two near-identical ones.</span></li>
+    <li><b>The cyan selection band is untouched.</b> <span class="why">Still its own review, on its own terms.</span></li>
+  </ul>
+</section>
+
+</main></body></html>
