@@ -125,7 +125,7 @@ export function DesktopUpdateBadge() {
           )}
           {phase === 'ready' && (
             <div className="update-dropdown-body">
-              <p>{t('update.readyBody', 'Downloaded and verified. It installs when BoardRipper quits; restart now to use it.')}</p>
+              <p>{t('update.readyBody', 'Downloaded and verified. It installs when TraceX Litar Broad quits; restart now to use it.')}</p>
             </div>
           )}
           {phase === 'manual' && (

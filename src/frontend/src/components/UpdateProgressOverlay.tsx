@@ -76,7 +76,7 @@ function UpdateProgressActive() {
       <div className="update-progress-modal">
         <div className="update-progress-spinner" aria-hidden="true" />
         <h2 id="update-progress-title">{t('update.progress.title', 'Update in progress')}</h2>
-        <p>{t('update.progress.restarting', 'BoardRipper is restarting on the new version.')}</p>
+        <p>{t('update.progress.restarting', 'TraceX Litar Broad is restarting on the new version.')}</p>
         <p className="update-progress-note">
           {t('update.progress.reloadNote', 'Page reloads automatically when the new container responds.')} <span className="update-progress-elapsed">{/* i18n: seconds since the restart began */ t('update.progress.elapsed', 'Elapsed: {s}s', { s: elapsed })}</span>
         </p>

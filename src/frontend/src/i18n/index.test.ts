@@ -11,6 +11,8 @@ describe('detectLanguage', () => {
     expect(detectLanguage({ webdriver: true, stored: 'de', browser: ['ru'] })).toBe('de');
   });
   it('matches browser languages by base and knows which Chinese it has', () => {
+    expect(detectLanguage({ browser: ['ms-MY', 'en'] })).toBe('ms');
+    expect(detectLanguage({ url: 'ms' })).toBe('ms');
     expect(detectLanguage({ browser: ['fr', 'de-AT', 'en'] })).toBe('de');
     expect(detectLanguage({ browser: ['zh-TW', 'en'] })).toBe('en');
     expect(detectLanguage({ browser: ['zh-Hans-CN'] })).toBe('zh-CN');

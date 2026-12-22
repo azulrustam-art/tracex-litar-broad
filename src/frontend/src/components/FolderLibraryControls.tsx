@@ -191,13 +191,13 @@ export function FolderLibraryEmptyState() {
   // i18n: {upload} is the browser's own word "upload", shown emphasised — the browser's file dialog says "Upload" for a page reading local files
   const uploadNote = t('folderLibrary.note.input', 'Your browser will call this an {upload} and may ask you to confirm it. Nothing is uploaded — that is just the only wording it has for “let this page read these files”, and they are read here in this tab. This browser cannot remember a folder between visits, so it asks once per visit; boards you have already opened come back without it.', { upload: '\u0000' }).split('\u0000');
   // i18n: {allow} is the browser's own button "Allow on every visit", shown emphasised
-  const handleNote = t('folderLibrary.note.handle', 'The browser keeps access only until the last tab closes. Pick {allow} when it asks, or install BoardRipper (browser menu ▸ Install) — an installed app keeps the folder for good and is never asked again.', { allow: '\u0000' }).split('\u0000');
+  const handleNote = t('folderLibrary.note.handle', 'The browser keeps access only until the last tab closes. Pick {allow} when it asks, or install TraceX Litar Broad (browser menu ▸ Install) — an installed app keeps the folder for good and is never asked again.', { allow: '\u0000' }).split('\u0000');
   return (
     <div className="library-empty folder-lib-empty">
       {input}
       <div className="folder-lib-empty-title">{t('folderLibrary.empty.title', 'No library folder yet')}</div>
       <div className="folder-lib-empty-text">
-        {t('folderLibrary.empty.text', 'Point BoardRipper at a folder of boardview files and schematics. It is read in the browser — nothing is uploaded, and nothing leaves this machine.')}
+        {t('folderLibrary.empty.text', 'Point TraceX Litar Broad at a folder of boardview files and schematics. It is read in the browser — nothing is uploaded, and nothing leaves this machine.')}
       </div>
       <button
         className="library-empty-action"
@@ -276,7 +276,7 @@ export function FolderLibraryChip() {
                 'error',
               );
             })}
-            title={t('folderLibrary.reconnect.title', 'Grant access to this folder again. Chromium drops the grant when the last tab closes — pick "Allow on every visit" in the prompt, or install BoardRipper (browser menu ▸ Install), and it will not ask again.')}
+            title={t('folderLibrary.reconnect.title', 'Grant access to this folder again. Chromium drops the grant when the last tab closes — pick "Allow on every visit" in the prompt, or install TraceX Litar Broad (browser menu ▸ Install), and it will not ask again.')}
           >
             <IconPlugConnected size={13} /> {/* i18n: button on the library-folder chip — ask the browser for access to the folder again; one word */ t('folderLibrary.reconnect.label', 'Reconnect')}
           </button>

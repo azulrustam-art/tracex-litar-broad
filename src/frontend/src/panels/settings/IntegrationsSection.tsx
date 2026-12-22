@@ -153,7 +153,7 @@ export function IntegrationsSection() {
         if (d?.token) setPairToken(d.token);
         if (d?.label) { setPairLabel(d.label); setMcpClientLabel(d.label); }
       })
-      .catch(() => setPairError(t('settings.integrations.pairUnreachable', 'Could not reach BoardRipper to create this browser’s token.')));
+      .catch(() => setPairError(t('settings.integrations.pairUnreachable', 'Could not reach TraceX Litar Broad to create this browser’s token.')));
   }, [t]);
 
   useEffect(() => { refresh(); }, [refresh]);
@@ -217,7 +217,7 @@ export function IntegrationsSection() {
     // i18n: how an assistant authenticated, shown in a row "… · last request 3 s ago"
     if (a.credential === 'browser') return a.browser_id === me ? t('settings.integrations.cred.thisBrowser', 'this browser') : (a.browser_label || t('settings.integrations.cred.otherBrowser', 'another browser'));
     if (a.credential === 'oauth') return t('settings.integrations.cred.oauth', 'signed in with OAuth');
-    if (a.credential === 'assistant') return t('settings.integrations.cred.assistant', 'BoardRipper assistant');
+    if (a.credential === 'assistant') return t('settings.integrations.cred.assistant', 'TraceX assistant');
     return t('settings.integrations.cred.shared', 'shared token');
   };
 
@@ -225,7 +225,7 @@ export function IntegrationsSection() {
     <div className="settings-tab-body">
       <StandaloneCollapsibleSection title={t('settings.integrations.title', 'AI assistants')} defaultOpen storageKey="mcp">
         <p className="settings-hint">
-          {t('settings.integrations.intro', 'Let an AI assistant you already use read the open board, its schematic and your library, and point things out on the board. It runs under that assistant’s own account; BoardRipper never sees your sign-in. Pick yours:')}
+          {t('settings.integrations.intro', 'Let an AI assistant you already use read the open board, its schematic and your library, and point things out on the board. It runs under that assistant’s own account; TraceX Litar Broad never sees your sign-in. Pick yours:')}
         </p>
 
         {isElectron()
@@ -374,7 +374,7 @@ export function IntegrationsSection() {
                       const n = d?.revoked ?? 0;
                       boardStore.addToast(n > 0 ? t('settings.integrations.oauthSignedOut', 'Signed out {n, plural, one {# OAuth assistant} other {# OAuth assistants}}.', { n }) : t('settings.integrations.oauthNone', 'No OAuth assistants were signed in.'), 'info');
                     })
-                    .catch(() => boardStore.addToast(t('settings.integrations.unreachable', 'Could not reach BoardRipper.'), 'error'));
+                    .catch(() => boardStore.addToast(t('settings.integrations.unreachable', 'Could not reach TraceX Litar Broad.'), 'error'));
                 }}>{t('settings.integrations.oauthSignOutAll', 'Sign out all OAuth assistants')}</button>
               <button type="button" className="ai-btn" disabled={!enabled} data-testid="mcp-selftest"
                 onClick={async () => {

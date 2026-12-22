@@ -1037,7 +1037,7 @@ function RevisionsTab({ tabId }: { tabId: number }) {
             })}
           </div>
           <div className="revisions-help">
-            {t('sidebar.revisions.bomHelp', 'BoardRipper auto-picks one member per cluster as the primary using shape-suffixed device names → lowest refdes → largest footprint (≈88% accurate across observed CAD files). Click any non-primary refdes to override the pick for that cluster.')}
+            {t('sidebar.revisions.bomHelp', 'TraceX Litar Broad auto-picks one member per cluster as the primary using shape-suffixed device names → lowest refdes → largest footprint (≈88% accurate across observed CAD files). Click any non-primary refdes to override the pick for that cluster.')}
           </div>
         </div>
       )}

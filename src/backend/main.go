@@ -652,7 +652,7 @@ func main() {
 		addr = net.JoinHostPort(host, port)
 	}
 
-	log.Printf("BoardRipper server starting on %s", addr)
+	log.Printf("TraceX Litar Broad server starting on %s", addr)
 	log.Printf("Static files: %s", staticDir)
 	log.Printf("Data directory: %s", dataDir)
 	log.Printf("Library scan root: %s", scanner.ScanRoot())

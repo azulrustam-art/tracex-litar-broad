@@ -2115,7 +2115,7 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
   if (isPadsBinaryHeader(raw)) {
     throw new Error(
       'This .pcb file is a Mentor PADS Layout (PowerPCB) binary design file, ' +
-      "not a boardview — BoardRipper can't open the native PADS database. " +
+      "not a boardview — TraceX Litar Broad can't open the native PADS database. " +
       '(The .pcb extension is shared with the supported XZZ "XZZPCB" boardview ' +
       'format; this file is the unrelated PADS format.)',
     );

@@ -1268,7 +1268,7 @@ export function LibraryPanel() {
           store's reconnect timer; the button skips its current wait. */}
       {!isElectron() && backendState === 'down' && (
         <div className="library-backend-warn" role="status">
-          <span>{t('library.notice.backendDown', 'Backend unreachable — is the BoardRipper server running? Retrying every {seconds} s.', { seconds: backendRetryDelaySec })}</span>
+          <span>{t('library.notice.backendDown', 'Backend unreachable — is the TraceX Litar Broad server running? Retrying every {seconds} s.', { seconds: backendRetryDelaySec })}</span>
           <button
             className="library-backend-retry"
             onClick={() => { void databankStore.retryBackendNow(); }}

@@ -18,7 +18,7 @@ export function installStaleBuildGuard() {
     if (told) return;
     told = true;
     boardStore.addToast(
-      t('toast.staleBuild', 'BoardRipper was updated on the server while this tab was open. Reload to continue.'),
+      t('toast.staleBuild', 'TraceX Litar Broad was updated on the server while this tab was open. Reload to continue.'),
       'error',
       // i18n: toast button that reloads the page
       { label: t('toast.staleBuild.reload', 'Reload'), run: () => location.reload() },

@@ -13,7 +13,7 @@ import (
 )
 
 // userAgent identifies BoardRipper to upstream HTTP servers.
-const userAgent = "BoardRipper/sync"
+const userAgent = "TraceX-Litar-Broad/sync"
 
 // allowPrivateNetwork is true when the operator explicitly opts in to
 // syncing from RFC1918 / loopback / link-local destinations. Default

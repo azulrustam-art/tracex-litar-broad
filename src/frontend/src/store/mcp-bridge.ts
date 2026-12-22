@@ -244,7 +244,7 @@ async function handle(frame: Frame) {
 
 function requireBoard(): BoardData {
   const b = boardStore.board;
-  if (!b) throw new Error('no board open in BoardRipper');
+  if (!b) throw new Error('no board open in TraceX Litar Broad');
   return b;
 }
 
@@ -296,7 +296,7 @@ function findPagesWithText(d: { textPages: { str: string }[][]; pageCount: numbe
  *  pdf_search tool, which is backend-native and works with no PDF open). */
 function activePdf() {
   const d = pdfStore.activeDoc;
-  if (!d) throw new Error('no PDF open in BoardRipper');
+  if (!d) throw new Error('no PDF open in TraceX Litar Broad');
   return d;
 }
 

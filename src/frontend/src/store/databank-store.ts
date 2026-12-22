@@ -910,7 +910,7 @@ class DatabankStore extends Emitter {
       return await res.json();
     } catch {
       if (!this._backendWarned && !settling) {
-        log.scan.warn('Backend unavailable — is the BoardRipper server running? (dev: go backend on :1336)');
+        log.scan.warn('Backend unavailable — is the TraceX Litar Broad server running? (dev: go backend on :1336)');
         this._backendWarned = true;
       }
       this._setBackendState('down');
@@ -2033,7 +2033,7 @@ class DatabankStore extends Emitter {
   ): Promise<PdfSearchOutcome> {
     if (!query.trim()) return { kind: 'done', total: 0, partial: false, reason: '', ignored: [] };
     // i18n: the clauses below complete "Search failed: …"; lower case
-    if (!hasBackend()) return { kind: 'failed', reason: t('library.pdfSearch.reason.noServer', 'PDF text search needs the BoardRipper server'), code: 'no_server' };
+    if (!hasBackend()) return { kind: 'failed', reason: t('library.pdfSearch.reason.noServer', 'PDF text search needs the TraceX Litar Broad server'), code: 'no_server' };
     const params = new URLSearchParams({ q: query, scope });
     const ctl = new AbortController();
     const onAbort = () => ctl.abort();

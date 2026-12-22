@@ -6,6 +6,7 @@ import 'pixi.js/unsafe-eval';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import './styles/tracex-theme.css';
 import App from './App';
 import { RootErrorBoundary } from './components/RootErrorBoundary';
 import { installTranslateGuard } from './dom-translate-guard';

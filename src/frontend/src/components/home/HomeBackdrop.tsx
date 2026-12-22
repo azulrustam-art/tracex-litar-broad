@@ -6,7 +6,7 @@ import { databankStore } from '../../store/databank-store';
 import { isLiteBuild } from '../../store/build-mode';
 import { fileInputRefs } from '../../store/file-inputs';
 import { boardStore } from '../../store/board-store';
-import { IconUpload } from '@tabler/icons-react';
+import { IconFolderOpen, IconUpload } from '@tabler/icons-react';
 import { pdfStore } from '../../store/pdf-store';
 import { updateStore } from '../../store/update-store';
 import { renderSettingsStore, type RenderSettings } from '../../store/render-settings';
@@ -33,10 +33,10 @@ import {
   loadScrollBindings, saveScrollBindings, sameScrollBindings, nextAction, boardScrollBindings, boardScrollSettings,
   type ScrollBindings, type ScrollSlot, type BoardScrollSettings,
 } from '../../store/scroll-bindings';
-import { sessionRant } from './rants';
 import { renderMarkdown } from './markdown';
 import instructionsMd from './instructions.md?raw';
 import { hdrTileUrl } from '../../renderer/hdr-selection-outline';
+import { BRAND_NAME, UPSTREAM_NAME, UPSTREAM_URL } from '../../brand';
 
 /**
  * A sentence with markup inside it (a bold count, a `<code>` path, a button):
@@ -234,12 +234,49 @@ function CollapsibleCard({
 // Banner + rant
 // ─────────────────────────────────────────────────────────────
 
+const SUPPORTED_BADGES = ['BVR1/3', 'BRD', 'BDV', 'FZ', 'XZZ', 'TVW', 'Allegro', 'Altium', 'KiCad', 'EAGLE', 'PDF'];
+
 function Banner() {
+  const t = useT();
+  const handleOpen = useCallback(() => {
+    fileInputRefs.board?.click();
+  }, []);
+  const handleLibrary = useCallback(() => {
+    showSidebarTab('library');
+  }, []);
+
   return (
     <header className="home-banner">
-      {/* The retro BBS greeting stays English in every language, odd grammar included. */}
-      <h1 className="home-banner-title" translate="no">{'***WELCOME YOU TO BOARDRIPPER***'}</h1>
-      <p className="home-banner-rant">{sessionRant}</p>
+      <div className="home-banner-hero">
+        <div className="home-banner-logo-wrap">
+          <img src="./logo.svg" alt="" className="home-banner-logo" width={60} height={60} />
+        </div>
+        <div className="home-banner-copy">
+          <h1 className="home-banner-title" translate="no">{BRAND_NAME}</h1>
+          <p className="home-banner-subtitle">
+            {t('home.hero.subtitle', 'PCB boardview & schematic PDF inspection workbench for precision board-level repair.')}
+          </p>
+        </div>
+      </div>
+
+      <div className="home-banner-actions">
+        <button type="button" className="home-open-btn home-open-btn-primary" onClick={handleOpen}>
+          <IconUpload size={17} stroke={2} />
+          <span>{t('home.hero.openFile', 'Open Board / PDF')}</span>
+        </button>
+        {!isLiteBuild() && (
+          <button type="button" className="home-open-btn" onClick={handleLibrary}>
+            <IconFolderOpen size={17} stroke={1.9} />
+            <span>{t('home.hero.openLibrary', 'Browse Library')}</span>
+          </button>
+        )}
+      </div>
+
+      <div className="home-format-strip" aria-label="Supported formats" translate="no">
+        {SUPPORTED_BADGES.map((fmt) => (
+          <span key={fmt} className="home-format-chip">{fmt}</span>
+        ))}
+      </div>
     </header>
   );
 }
@@ -1037,7 +1074,7 @@ function LibraryStats() {
   if (!backendAvailable) {
     return (
       <p className="home-card-empty">
-        {t('home.stats.backendUnreachable', 'Backend unreachable — library stats will appear once the BoardRipper server is back.')}
+        {t('home.stats.backendUnreachable', 'Backend unreachable — library stats will appear once the TraceX Litar Broad server is back.')}
       </p>
     );
   }
@@ -1168,15 +1205,15 @@ function Footer() {
   const state = useUpdateState();
   return (
     <footer className="home-footer" translate="no">
-      BoardRipper {state.current_version} · AGPL-3.0 ·{' '}
+      {BRAND_NAME} {state.current_version} · AGPL-3.0 · Based on{' '}
       <a
-        href="https://github.com/alexeyinwerp/boardripper"
+        href={UPSTREAM_URL}
         target="_blank"
         rel="noreferrer"
         className="home-footer-link"
         translate="no"
       >
-        GitHub
+        {UPSTREAM_NAME}
       </a>
     </footer>
   );
@@ -1192,7 +1229,7 @@ const getBoardTabCount = () => boardStore.tabs.length;
 /**
  * Language chooser at the top of the start page — the one place every user sees
  * first. Native names on buttons, so a user in the wrong language still finds
- * theirs; outside English it says how to send corrections.
+ * theirs.
  */
 function HomeLanguageCard() {
   const t = useT();
@@ -1201,7 +1238,7 @@ function HomeLanguageCard() {
     <div className="ui-scale-full home-quality-card home-language-card" data-testid="home-language-card">
       <div className="ui-scale-full-label">
         <span>{/* i18n: start page card title */ t('home.language.title', 'Language')}</span>
-        {lang !== 'en' && (
+        {lang !== 'en' && lang !== 'ms' && (
           <span className="ui-scale-full-readout home-language-readout">
             {/* i18n: readout on the language card: the translation was made by machine and is being reviewed */ t('home.language.machine', 'machine translation')}
           </span>
@@ -1216,9 +1253,7 @@ function HomeLanguageCard() {
         ))}
       </div>
       <div className="ui-scale-full-hint">
-        {lang === 'en'
-          ? t('home.language.hintEn', 'The interface language. Part, net and file names stay as they are in the board file.')
-          : t('home.language.note', 'New: help make BoardRipper read well in your language. Open a board, right-click any text that reads wrong and choose “Correct this translation”.')}
+        {t('home.language.hintEn', 'The interface language. Part, net and file names stay as they are in the board file.')}
       </div>
     </div>
   );

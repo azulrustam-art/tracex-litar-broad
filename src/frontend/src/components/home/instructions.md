@@ -1,12 +1,12 @@
 # Getting started
 
-BoardRipper shows a boardview and its schematic PDF side by side. Click a
+TraceX Litar Broad shows a boardview and its schematic PDF side by side. Click a
 section to open it. Press **?** for the keyboard shortcuts.
 
 <!-- docker-only -->
 ## Run it in Docker (recommended)
 
-BoardRipper is made to run in a Docker container on a NAS or a workstation. It
+TraceX Litar Broad is made to run in a Docker container on a NAS or a workstation. It
 scans the mounted board folders and builds a library of every board and PDF it
 finds. Nothing has to be imported by hand.
 
@@ -19,7 +19,7 @@ finds. Nothing has to be imported by hand.
   after that, tick **Re-index on every start** there or in Settings ▸ Library,
   or press **Scan now** when you have added files.
 - The Library can also mirror a remote WebDAV or CopyParty share on a schedule
-  (Settings ▸ Library), and the container updates itself from a signed release.
+  (Settings ▸ Library).
 
 You can also run it from source, but the scanned library is the reason to use
 the container.
@@ -33,7 +33,7 @@ the container.
   `.cad` (GenCAD or Mentor Neutral), `.pcb` (XZZ), `.tvw`, `.pcbdoc` (Altium)
   and `.kicad_pcb`.
 - Drop a PDF schematic too. It opens in a side panel and links to the board.
-- No drag and drop (tablet, phone)? Use the **Upload** button in the toolbar.
+- No drag and drop (tablet, phone)? Use the **Open** button in the toolbar.
   Select a board and its PDF together and both open.
 - **⌘O** / **⌘P** open the same picker.
 <!-- docker-only -->
@@ -109,9 +109,10 @@ Z/Q/S/D, rotate with A/E.
 - Boards are matched against the built-in reference database (brand, family,
   model) and cached in IndexedDB, so opening them again is instant.
 - Shop watermarks in schematic PDFs can be filtered out (Settings ▸ PDF).
+- Keep your `/data` volume backed up regularly — it holds uploaded files,
+  library metadata, bindings, and repair worklists.
 
-## Feedback
+## License & Attribution
 
-Found a parser problem or a rendering glitch? Open an issue on
-[GitHub](https://github.com/alexeyinwerp/boardripper/issues). Sample files
-help a lot.
+TraceX Litar Broad is free software distributed under **GNU AGPL-3.0**, built
+on top of open-source boardview work including BoardRipper and OpenBoardView.

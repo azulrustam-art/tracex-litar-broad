@@ -19,6 +19,7 @@
  *
  * This module imports nothing from the stores, so every store may import it.
  */
+import ms from './locales/ms.json' with { type: 'json' };
 import de from './locales/de.json' with { type: 'json' };
 import es from './locales/es.json' with { type: 'json' };
 import zhCN from './locales/zh-CN.json' with { type: 'json' };
@@ -30,6 +31,7 @@ export { fmtNumber, fmtDate, fmtDateTime, fmtRelative, fmtBytes } from './format
 
 export const LANGUAGES = [
   { id: 'en', name: 'English' },
+  { id: 'ms', name: 'Bahasa Melayu' },
   { id: 'de', name: 'Deutsch' },
   { id: 'zh-CN', name: '简体中文' },
   { id: 'ru', name: 'Русский' },
@@ -43,7 +45,7 @@ export type UiLang = Lang | 'pseudo';
 export const LANGUAGE_STORAGE_KEY = 'boardripper-language';
 
 type Catalog = Readonly<Record<string, string>>;
-const CATALOGS: Record<Exclude<Lang, 'en'>, Catalog> = { de, 'zh-CN': zhCN, ru, es };
+const CATALOGS: Record<Exclude<Lang, 'en'>, Catalog> = { ms, de, 'zh-CN': zhCN, ru, es };
 
 export interface MessageRef {
   readonly key: string;

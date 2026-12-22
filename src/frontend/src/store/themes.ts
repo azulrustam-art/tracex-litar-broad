@@ -156,43 +156,38 @@ export function paletteOverrides(p: ThemePalette, global: RenderSettings): Parti
 
 /** Interface chrome shared by the dark schemes (identical to Default's). */
 const DARK_UI: Theme['ui'] = {
-  bgPrimary: '#08080c', bgSecondary: '#0f0f18', bgTertiary: '#0c1424', textPrimary: '#e0e0e0',
-  textSecondary: '#a0a0b0', accent: '#4a9eff', border: '#1a1a28', iconBoardBg: '#44cc44', iconPdfBg: '#cc4444',
+  bgPrimary: '#0a0f18', bgSecondary: '#101826', bgTertiary: '#0d1522', textPrimary: '#e6edf6',
+  textSecondary: '#8b9cb5', accent: '#14b8d4', border: '#1d2a3d', iconBoardBg: '#10b981', iconPdfBg: '#ef4444',
 };
 
 export const THEMES: Record<string, Theme> = {
   default: {
     id: 'default',
-    label: 'BoardRipper Default',
-    // Note for future palette work: avoid AI-cliché colour schemes —
-    // saturated cyan-blue dashboards and warm amber/orange "cyberpunk"
-    // accents are both visually generic now. When picking a new default
-    // accent, explore: magenta/hot-pink, acid lime, deep violet,
-    // teal-not-cyan, classic ATARI red/orange/gold, or muted neutrals.
+    label: 'TraceX Precision',
     // Keep ui.* values mirrored to :root in src/frontend/src/index.css
     // so the first paint (before themeStore.init()) doesn't flash.
     ui: {
-      bgPrimary:     '#08080c',
-      bgSecondary:   '#0f0f18',
-      bgTertiary:    '#0c1424',
-      textPrimary:   '#e0e0e0',
-      textSecondary: '#a0a0b0',
-      accent:        '#4a9eff',
-      border:        '#1a1a28',
-      iconBoardBg:   '#44cc44',
-      iconPdfBg:     '#cc4444',
+      bgPrimary:     '#0a0f18',
+      bgSecondary:   '#101826',
+      bgTertiary:    '#0d1522',
+      textPrimary:   '#e6edf6',
+      textSecondary: '#8b9cb5',
+      accent:        '#14b8d4',
+      border:        '#1d2a3d',
+      iconBoardBg:   '#10b981',
+      iconPdfBg:     '#ef4444',
     },
     board: {
-      canvasBackground:   '#050508',
+      canvasBackground:   '#06090f',
       boardFill:          '#ffffff',
-      outline:            '#4a9eff',
-      selection:          '#ffff44',
-      butterflySelection: '#44aaff',
+      outline:            '#14b8d4',
+      selection:          '#ffe633',
+      butterflySelection: '#38bdf8',
       labelText:          '#ffffff',
-      labelPart:          '#cccccc',
-      labelNet:           '#88ccff',
-      netLabelBg:         '#000000',
-      netLabelBgOpacity:  0.6,
+      labelPart:          '#d4dfee',
+      labelNet:           '#7dd3fc',
+      netLabelBg:         '#06090f',
+      netLabelBgOpacity:  0.72,
     },
     // Default theme = no overrides. Whatever the user has configured wins.
   },
@@ -453,7 +448,7 @@ export function themeDisplayName(theme: Pick<Theme, 'id' | 'label'>): MessageRef
 }
 
 export const ACCENT_PRESETS: ReadonlyArray<{ hex: string; label: string }> = [
-  { hex: '#4a9eff', label: 'BoardRipper default' },
+  { hex: '#14b8d4', label: 'TraceX Precision' },
   // Pantone Bright Red C — the canonical post-2002 Atari Fuji red.
   { hex: '#e5141e', label: 'ATARI Red (Pantone Bright Red C)' },
   // Atari 2600 silver-label rainbow stripe (1983) — five-bar packaging

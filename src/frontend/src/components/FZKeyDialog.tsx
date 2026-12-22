@@ -62,7 +62,7 @@ function FZKeyDialogBody() {
       <div className="library-modal library-modal-wide">
         <div className="library-modal-title" id="fz-key-title">{/* i18n: {format} is "ASUS .fz" or "ASRock .cae" */ t('fzKey.title', '{format} decryption key required', { format: label })}</div>
         <div className="library-modal-filename">
-          {t('fzKey.intro', '{format} boardview files are RC6-encrypted. BoardRipper does not ship the key —', { format: label })}
+          {t('fzKey.intro', '{format} boardview files are RC6-encrypted. TraceX Litar Broad does not ship the key —', { format: label })}
           {kind === 'fz'
             ? /* i18n: continues "BoardRipper does not ship the key —"; keep the leading space */ t('fzKey.intro.fz', ' fetch it from a public mirror or paste it from any source you trust.')
             : t('fzKey.intro.cae', ' paste it from any source you trust. This one has no public mirror here, and no parity fingerprint to check it against, so it is accepted on structure and proven when a file actually decrypts with it.')}
@@ -74,7 +74,7 @@ function FZKeyDialogBody() {
             {t('fzKey.why', 'Why isn\'t the key bundled?')}
           </summary>
           <div className="library-modal-filename" style={{ marginTop: 6 }}>
-            {t('fzKey.whyBody1', 'Anti-circumvention laws in some jurisdictions — DMCA §1201 in the US, InfoSoc Directive Art. 6 / CDSM in the EU — restrict the distribution of tools that decrypt protected files, even for repair or interoperability. Upstream OpenBoardView takes the same position (')}<code translate="no">FZFile::getBuiltinKey()</code>{t('fzKey.whyBody2', ' returns empty). The key is mirrored publicly on GitHub; retrieving and using it is the user\'s decision, not BoardRipper\'s. BoardRipper makes no legal claim to the key and provides no warranty for its use.')}
+            {t('fzKey.whyBody1', 'Anti-circumvention laws in some jurisdictions — DMCA §1201 in the US, InfoSoc Directive Art. 6 / CDSM in the EU — restrict the distribution of tools that decrypt protected files, even for repair or interoperability. Upstream OpenBoardView takes the same position (')}<code translate="no">FZFile::getBuiltinKey()</code>{t('fzKey.whyBody2', ' returns empty). The key is mirrored publicly on GitHub; retrieving and using it is the user\'s decision, not TraceX Litar Broad\'s. TraceX Litar Broad makes no legal claim to the key and provides no warranty for its use.')}
           </div>
         </details>
 

@@ -45,7 +45,7 @@ export function UpdatePrompt() {
     // No auto-dismiss: the toast IS the update notice. It goes away with the
     // reload, or when the user taps it.
     boardStore.addToast(
-      t('update.swReady', 'A new BoardRipper version is ready.'),
+      t('update.swReady', 'A new TraceX Litar Broad version is ready.'),
       'info',
       { label: t('update.reload', 'Reload'), run: () => { void updateServiceWorker(true); } },
       24 * 60 * 60 * 1000,

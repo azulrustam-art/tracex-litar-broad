@@ -100,7 +100,7 @@ function FirstRunBody({ neverIndexed }: { neverIndexed: boolean }) {
         <div className="library-modal-title" id="firstrun-title">{t('firstRun.title', 'Set up your library')}</div>
         <div className="library-modal-filename">
           {/* i18n: {path} is the mount path shown as code, e.g. /library */
-            rich(t('firstRun.intro', 'BoardRipper reads the folders mounted at {path}. Nothing is imported or copied.', { path: slot('path') }), { path: codePath })}
+            rich(t('firstRun.intro', 'TraceX Litar Broad reads the folders mounted at {path}. Nothing is imported or copied.', { path: slot('path') }), { path: codePath })}
           {' '}
           {/* i18n: {folders} lists the top-level folders found at the mount */
             rich(t('firstRun.mounted', 'Mounted: {folders}', { folders: slot('folders') }), { folders: <span data-testid="firstrun-folders">{folderText}</span> })}

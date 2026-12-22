@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	defaultUserAgent   = "BoardRipper/dev (+https://boardripper.app)"
+	defaultUserAgent   = "TraceX-Litar-Broad/dev"
 	defaultDropGuard   = 0.5 // reject if new index drops below 50% of prior
 	defaultHTTPTimeout = 30 * time.Second
 	maxResponseBytes   = 8 << 20 // 8 MiB cap per upstream response

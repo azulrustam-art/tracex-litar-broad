@@ -1,27 +1,20 @@
 {
   "about.author": {
-    "state": "machine",
-    "src": "39bce71c",
-    "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "state": "vetted",
+    "src": "98e6a3dd",
+    "date": "2026-12-22"
   },
   "about.button": {
     "state": "machine",
-    "src": "a0ad431c",
+    "src": "abe1c9b2",
     "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
-  },
-  "about.donate": {
-    "state": "machine",
-    "src": "fd1482ea",
-    "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "about.intro": {
     "state": "machine",
-    "src": "051fcd2f",
-    "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+    "src": "0ef76c1d",
+    "date": "2026-12-22"
   },
   "about.source": {
     "state": "machine",
@@ -29,23 +22,12 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
-  "about.support": {
-    "state": "machine",
-    "src": "7ad36dae",
-    "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
-  },
   "about.title": {
     "state": "machine",
-    "src": "306535e6",
+    "src": "c944ca28",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
-  },
-  "about.website": {
-    "state": "machine",
-    "src": "2e8a57cc",
-    "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "manual:claude-fable-5.1-session",
+    "date": "2026-12-22"
   },
   "assistant.approve.aPart": {
     "state": "machine",
@@ -157,9 +139,10 @@
   },
   "assistant.error.connectionLost": {
     "state": "machine",
-    "src": "0a350e6d",
+    "src": "30e2225e",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "assistant.error.generic": {
     "state": "machine",
@@ -175,9 +158,10 @@
   },
   "assistant.error.unreachable": {
     "state": "machine",
-    "src": "25b36587",
+    "src": "6a3043a2",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "assistant.loading": {
     "state": "machine",
@@ -199,9 +183,10 @@
   },
   "assistant.noBackend.intro": {
     "state": "machine",
-    "src": "84a51229",
+    "src": "238dab1b",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "assistant.noBackend.lite": {
     "state": "machine",
@@ -259,9 +244,10 @@
   },
   "assistant.setup.addressNote": {
     "state": "machine",
-    "src": "4919b738",
+    "src": "4417f030",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "assistant.setup.apiKey": {
     "state": "machine",
@@ -307,9 +293,10 @@
   },
   "assistant.setup.keyStored": {
     "state": "machine",
-    "src": "930a0e64",
+    "src": "71e82a57",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "assistant.setup.local": {
     "state": "machine",
@@ -367,9 +354,10 @@
   },
   "assistant.setup.subscriptions": {
     "state": "machine",
-    "src": "97d8fa2d",
+    "src": "f86539c9",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "assistant.setup.webSearch": {
     "state": "machine",
@@ -771,7 +759,8 @@
     "state": "machine",
     "src": "cec78a89",
     "at": "2026-12-08",
-    "by": "manual:claude-opus-5.5-session"
+    "by": "manual:claude-opus-5.5-session",
+    "date": "2026-12-22"
   },
   "correct.problem.link": {
     "state": "machine",
@@ -1177,9 +1166,10 @@
   },
   "drop.ignoredUnsupported": {
     "state": "machine",
-    "src": "9aaa0db7",
+    "src": "24de6941",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)",
+    "date": "2026-12-22"
   },
   "drop.overlay.hint": {
     "state": "machine",
@@ -1267,9 +1257,10 @@
   },
   "error.root.title": {
     "state": "machine",
-    "src": "6f5df3a9",
+    "src": "a71906fc",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "firstRun.bind.text": {
     "state": "machine",
@@ -1297,9 +1288,10 @@
   },
   "firstRun.intro": {
     "state": "machine",
-    "src": "c3d04129",
+    "src": "a6aa5a73",
     "at": "2026-12-03",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session",
+    "date": "2026-12-22"
   },
   "firstRun.mountWarn": {
     "state": "machine",
@@ -1423,9 +1415,10 @@
   },
   "folderLibrary.empty.text": {
     "state": "machine",
-    "src": "80576100",
+    "src": "0d96a6ee",
     "at": "2026-12-03",
-    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)",
+    "date": "2026-12-22"
   },
   "folderLibrary.empty.title": {
     "state": "machine",
@@ -1447,9 +1440,10 @@
   },
   "folderLibrary.note.handle": {
     "state": "machine",
-    "src": "25698b6a",
+    "src": "fa1dce3c",
     "at": "2026-12-03",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session",
+    "date": "2026-12-22"
   },
   "folderLibrary.note.input": {
     "state": "machine",
@@ -1507,9 +1501,10 @@
   },
   "folderLibrary.reconnect.title": {
     "state": "machine",
-    "src": "b6a2a8d2",
+    "src": "62d3cb17",
     "at": "2026-12-03",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session",
+    "date": "2026-12-22"
   },
   "folderLibrary.repick": {
     "state": "machine",
@@ -1615,9 +1610,10 @@
   },
   "fzKey.intro": {
     "state": "machine",
-    "src": "1c56640c",
+    "src": "7522b158",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "fzKey.intro.cae": {
     "state": "machine",
@@ -1693,9 +1689,10 @@
   },
   "fzKey.whyBody2": {
     "state": "machine",
-    "src": "036e4808",
+    "src": "78a60f67",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "history.age.days": {
     "state": "machine",
@@ -2207,6 +2204,21 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
+  "home.hero.openFile": {
+    "state": "machine",
+    "src": "94a60a6b",
+    "date": "2026-12-22"
+  },
+  "home.hero.openLibrary": {
+    "state": "machine",
+    "src": "1cb7e68d",
+    "date": "2026-12-22"
+  },
+  "home.hero.subtitle": {
+    "state": "machine",
+    "src": "720b6d17",
+    "date": "2026-12-22"
+  },
   "home.language.hintEn": {
     "state": "machine",
     "src": "12e46024",
@@ -2224,12 +2236,6 @@
     "src": "19bd5c2a",
     "at": "2026-12-09",
     "by": "manual:unknown"
-  },
-  "home.language.note": {
-    "state": "machine",
-    "src": "400ea0ea",
-    "at": "2026-12-08",
-    "by": "manual:claude-opus-5.5-session"
   },
   "home.language.title": {
     "state": "machine",
@@ -2347,9 +2353,10 @@
   },
   "home.stats.backendUnreachable": {
     "state": "machine",
-    "src": "4f3354b0",
+    "src": "a2db51df",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "home.stats.bindings": {
     "state": "machine",
@@ -3427,9 +3434,10 @@
   },
   "library.notice.backendDown": {
     "state": "machine",
-    "src": "d745e44e",
+    "src": "f1eb85fd",
     "at": "2026-12-03",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session",
+    "date": "2026-12-22"
   },
   "library.notice.empty": {
     "state": "machine",
@@ -3625,9 +3633,10 @@
   },
   "library.pdfSearch.reason.noServer": {
     "state": "machine",
-    "src": "3425aca2",
+    "src": "329f256a",
     "at": "2026-12-03",
-    "by": "manual:claude-fable-5.1-session"
+    "by": "manual:claude-fable-5.1-session",
+    "date": "2026-12-22"
   },
   "library.pdfSearch.retry": {
     "state": "machine",
@@ -4255,21 +4264,24 @@
   },
   "mcpClients.how.all": {
     "state": "machine",
-    "src": "ac3c3b62",
+    "src": "ee2c5cf9",
     "at": "2026-12-09",
-    "by": "manual:unknown"
+    "by": "manual:unknown",
+    "date": "2026-12-22"
   },
   "mcpClients.how.chatgpt": {
     "state": "machine",
     "src": "615d5d41",
     "at": "2026-12-09",
-    "by": "manual:unknown"
+    "by": "manual:unknown",
+    "date": "2026-12-22"
   },
   "mcpClients.how.claudeAi": {
     "state": "machine",
     "src": "33c6f008",
     "at": "2026-12-09",
-    "by": "manual:unknown"
+    "by": "manual:unknown",
+    "date": "2026-12-22"
   },
   "mcpClients.how.claudeCode": {
     "state": "machine",
@@ -7909,9 +7921,10 @@
   },
   "settings.integrations.cred.assistant": {
     "state": "machine",
-    "src": "85581189",
+    "src": "238f8f9d",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "settings.integrations.cred.oauth": {
     "state": "machine",
@@ -8029,9 +8042,10 @@
   },
   "settings.integrations.intro": {
     "state": "machine",
-    "src": "8c01b063",
+    "src": "12143cbd",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "settings.integrations.lastRequest": {
     "state": "machine",
@@ -8089,9 +8103,10 @@
   },
   "settings.integrations.pairUnreachable": {
     "state": "machine",
-    "src": "c2555482",
+    "src": "c891961b",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "settings.integrations.queryHint": {
     "state": "machine",
@@ -8191,9 +8206,10 @@
   },
   "settings.integrations.unreachable": {
     "state": "machine",
-    "src": "25b36587",
+    "src": "6a3043a2",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "settings.integrations.waiting": {
     "state": "machine",
@@ -9235,9 +9251,10 @@
   },
   "settings.netLines.schemeNote": {
     "state": "machine",
-    "src": "44db522e",
+    "src": "a642618e",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "settings.netLines.title": {
     "state": "machine",
@@ -9285,7 +9302,8 @@
     "state": "machine",
     "src": "159d3e6d",
     "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "by": "manual:claude-fable-5.1",
+    "date": "2026-12-22"
   },
   "settings.obd.lastRun": {
     "state": "machine",
@@ -11389,9 +11407,10 @@
   },
   "settings.theme.confirmDeleteCustom": {
     "state": "machine",
-    "src": "d61f5a4a",
+    "src": "b7b07133",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "settings.theme.confirmFork": {
     "state": "machine",
@@ -13291,9 +13310,10 @@
   },
   "sidebar.revisions.bomHelp": {
     "state": "machine",
-    "src": "aaf17dc4",
+    "src": "bf4d47ec",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "sidebar.revisions.bomMemberMakePrimaryTitle": {
     "state": "machine",
@@ -14065,9 +14085,8 @@
   },
   "status.idle": {
     "state": "machine",
-    "src": "6c2f7bc9",
-    "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "src": "2074c4fa",
+    "date": "2026-12-22"
   },
   "status.nails": {
     "state": "machine",
@@ -14107,9 +14126,10 @@
   },
   "status.version.title": {
     "state": "machine",
-    "src": "a6c2a879",
+    "src": "ed11f1d6",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)",
+    "date": "2026-12-22"
   },
   "theme.name.atari": {
     "state": "machine",
@@ -14587,9 +14607,10 @@
   },
   "toast.staleBuild": {
     "state": "machine",
-    "src": "4e53bb96",
+    "src": "3b1f6f88",
     "at": "2026-12-09",
-    "by": "manual:unknown"
+    "by": "manual:unknown",
+    "date": "2026-12-22"
   },
   "toast.staleBuild.reload": {
     "state": "machine",
@@ -14725,9 +14746,10 @@
   },
   "toolbar.offlineCopy.title": {
     "state": "machine",
-    "src": "84978584",
+    "src": "59ea0daa",
     "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)"
+    "by": "manual:claude-fable-5.1-session (XZZ vocabulary)",
+    "date": "2026-12-22"
   },
   "toolbar.open": {
     "state": "machine",
@@ -15595,9 +15617,8 @@
   },
   "update.download": {
     "state": "machine",
-    "src": "8dcc6473",
-    "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "src": "c9a4177d",
+    "date": "2026-12-22"
   },
   "update.downloadInstall": {
     "state": "machine",
@@ -15709,9 +15730,10 @@
   },
   "update.progress.restarting": {
     "state": "machine",
-    "src": "1f62ee3f",
+    "src": "43ce7692",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "update.progress.title": {
     "state": "machine",
@@ -15721,9 +15743,10 @@
   },
   "update.readyBody": {
     "state": "machine",
-    "src": "c5f17106",
+    "src": "32d01e00",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "update.releaseNotes": {
     "state": "machine",
@@ -15757,9 +15780,10 @@
   },
   "update.swReady": {
     "state": "machine",
-    "src": "428572b3",
+    "src": "1a3cf2a9",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "update.unverified.body1": {
     "state": "machine",
@@ -15775,15 +15799,13 @@
   },
   "update.unverified.keyAfter": {
     "state": "machine",
-    "src": "abe1cbde",
-    "at": "2026-11-29",
-    "by": "manual:claude-fable-5.1-session"
+    "src": "2841e851",
+    "date": "2026-12-22"
   },
   "update.unverified.keyBefore": {
     "state": "machine",
-    "src": "6565d6f4",
-    "at": "2026-11-29",
-    "by": "fork:yueqihe@c192dd3"
+    "src": "d1f367b2",
+    "date": "2026-12-22"
   },
   "update.unverified.pull": {
     "state": "machine",
@@ -16051,9 +16073,10 @@
   },
   "welcome.momentum.title": {
     "state": "machine",
-    "src": "538e4bae",
+    "src": "21717c85",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "welcome.neverAgain": {
     "state": "machine",
@@ -16111,9 +16134,10 @@
   },
   "welcome.title": {
     "state": "machine",
-    "src": "80043201",
+    "src": "22865dbc",
     "at": "2026-12-03",
-    "by": "fork:yueqihe@c192dd3"
+    "by": "fork:yueqihe@c192dd3",
+    "date": "2026-12-22"
   },
   "worklist.age.days": {
     "state": "machine",

@@ -1,0 +1,689 @@
+/* ==========================================================================
+   TraceX Litar Broad — Precision Dark / JCID Drawing Design Layer
+   Loaded after index.css so tokens & refinements apply cleanly while staying
+   100% reactive to themeStore CSS custom properties (Light/Dark/Custom/etc).
+   ========================================================================== */
+
+:root {
+  --tx-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --tx-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --tx-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --tx-shadow-card: 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent) inset, 0 6px 20px -14px rgba(0, 0, 0, 0.55);
+  --toolbar-height: 44px;
+  --statusbar-height: 26px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --toolbar-height: 60px;
+  }
+}
+
+/* ── Typography & Scrollbars ───────────────────────────────────────────── */
+html, body, #root {
+  font-family: var(--tx-font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code, kbd, pre,
+.statusbar,
+.home-format-chip,
+.home-shortcut-key,
+.update-dropdown-version,
+.update-dropdown-version-tag,
+.library-search-result-page,
+.toolbar-search-count {
+  font-family: var(--tx-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-secondary) 28%, transparent) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-secondary) 24%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-secondary) 42%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ── Top Application Bar (JCID Drawing header feel) ────────────────────── */
+.toolbar {
+  height: var(--toolbar-height);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-secondary) 72%, var(--bg-tertiary)) 0%,
+    var(--bg-tertiary) 100%
+  );
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 8%, transparent);
+  padding: 0 10px 0 0;
+  gap: 6px;
+}
+
+.toolbar-btn.toolbar-railcell {
+  width: 63px; /* aligns cleanly over the 64px activity rail */
+  background: color-mix(in srgb, var(--bg-primary) 35%, var(--bg-tertiary));
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.toolbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.toolbar-brand-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.toolbar-brand-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.toolbar-brand-sub {
+  font-family: var(--tx-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  line-height: 1.2;
+}
+
+.toolbar-brand-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+@media (max-width: 900px) {
+  .toolbar-brand-sub {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .toolbar-brand-name,
+  .toolbar-brand-divider {
+    display: none;
+  }
+}
+
+.toolbar-btn {
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+.toolbar-btn.toolbar-quiet {
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--text-primary) 88%, var(--text-secondary));
+}
+
+.toolbar-btn.toolbar-quiet:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.toolbar-btn.toolbar-quiet.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: transparent;
+}
+
+.toolbar-group {
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+  background: color-mix(in srgb, var(--bg-primary) 65%, var(--bg-tertiary));
+}
+
+/* Global Search command input */
+.toolbar-search-wrap {
+  max-width: 360px;
+  flex: 0 1 320px;
+}
+
+.toolbar-search {
+  width: 100%;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  background: color-mix(in srgb, var(--bg-primary) 78%, var(--bg-secondary));
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.toolbar-search::placeholder {
+  color: color-mix(in srgb, var(--text-secondary) 75%, transparent);
+}
+
+.toolbar-search:focus {
+  outline: none;
+  background: var(--bg-primary);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.toolbar-search-dropdown {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  box-shadow: var(--tx-shadow-popover);
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+
+.toolbar-search-option {
+  transition: background-color 110ms ease;
+}
+
+.toolbar-search-option:hover {
+  background: var(--surface-hover);
+}
+
+.toolbar-info-badge,
+.toolbar-update-badge {
+  border-radius: 6px;
+}
+
+.toolbar-tooltip {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  box-shadow: var(--tx-shadow-popover);
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+/* ── Left Activity Rail (vertical module switcher) ─────────────────────── */
+.activity-rail {
+  width: 64px;
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+}
+
+.activity-rail-item {
+  border-radius: 0;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.activity-rail-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.activity-rail-item.active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.activity-rail-item.active::before {
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+
+.activity-rail-cap {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+}
+
+/* ── Sidebar & Library Explorer ────────────────────────────────────────── */
+.sidebar {
+  background: var(--bg-secondary);
+}
+
+.sidebar-tabs {
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-tab {
+  font-weight: 500;
+  transition: color 130ms ease, background-color 130ms ease, border-color 130ms ease;
+}
+
+.sidebar-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.sidebar-resize-handle:hover,
+.sidebar-resize-handle:active {
+  background: var(--accent);
+}
+
+.library-search-input {
+  border-radius: 6px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  transition: border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.library-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.library-search-btn {
+  border-radius: 6px;
+}
+
+.library-search-result {
+  border-radius: 6px;
+  transition: background-color 110ms ease, border-color 110ms ease;
+}
+
+.library-search-result.selected {
+  border-left: 2px solid var(--accent);
+}
+
+/* ── Dockview Tabs & Split Panes ───────────────────────────────────────── */
+.dockview-theme-dark,
+.dockview-theme-dark.dockview-theme-abyss {
+  --dv-tabs-and-actions-container-height: 34px;
+  --dv-background-color: var(--bg-primary);
+  --dv-paneview-header-border-color: var(--border);
+  --dv-tabs-and-actions-container-background-color: var(--bg-tertiary);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--bg-secondary);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--bg-tertiary);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--bg-secondary);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--bg-tertiary);
+  --dv-tab-divider-color: var(--border);
+  --dv-activegroup-visiblepanel-tab-color: var(--text-primary);
+  --dv-activegroup-hiddenpanel-tab-color: var(--text-secondary);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text-primary);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-secondary);
+  --dv-separator-border: var(--border);
+  --dv-group-view-background-color: var(--bg-primary);
+}
+
+.dv-tab {
+  position: relative;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dv-tab.dv-active-tab {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.dv-tab:not(.dv-active-tab):hover {
+  background: color-mix(in srgb, var(--surface-hover) 70%, var(--bg-tertiary));
+}
+
+.dv-tab .dv-default-tab-action {
+  border-radius: 4px;
+  transition: background-color 110ms ease;
+}
+
+.dv-tab .dv-default-tab-action:hover {
+  background: color-mix(in srgb, var(--text-secondary) 20%, transparent);
+}
+
+/* ── Bottom Diagnostic Telemetry Status Bar ────────────────────────────── */
+.statusbar {
+  height: var(--statusbar-height);
+  background: var(--bg-tertiary);
+  border-top: 1px solid var(--border);
+  padding: 0 12px;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  gap: 8px;
+}
+
+.statusbar-sep {
+  color: color-mix(in srgb, var(--border) 100%, var(--text-secondary) 30%);
+  margin: 0;
+}
+
+.statusbar-metric {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.statusbar-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statusbar-pill-selected {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.statusbar-pill-pin {
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--orange) 30%, transparent);
+}
+
+.statusbar-pill-net {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* ── Popovers, Menus & About Dropdown ──────────────────────────────────── */
+.update-dropdown,
+.context-menu,
+.quick-menu {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  box-shadow: var(--tx-shadow-popover);
+}
+
+.update-dropdown-header {
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-tertiary) 80%, var(--bg-secondary));
+  border-radius: 8px 8px 0 0;
+}
+
+.info-dropdown {
+  width: 320px;
+}
+
+.info-dropdown-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.info-dropdown-logo {
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.info-dropdown-links a {
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  background: var(--bg-primary);
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 12px;
+  transition: border-color 130ms ease, background-color 130ms ease;
+}
+
+.info-dropdown-links a:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+/* ── Home Workbench Start Screen ───────────────────────────────────────── */
+.home-backdrop {
+  background:
+    radial-gradient(
+      900px 380px at 50% -120px,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 70%
+    ),
+    var(--bg-primary);
+}
+
+.home-backdrop-inner {
+  max-width: 980px;
+  padding: 28px 32px 64px;
+  gap: 20px;
+}
+
+.home-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 26px 28px 24px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--tx-shadow-card);
+  text-align: center;
+}
+
+.home-banner-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.home-banner-logo-wrap {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg-primary) 70%, var(--bg-tertiary));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--accent) 32%, transparent);
+  flex-shrink: 0;
+}
+
+.home-banner-logo {
+  width: 56px;
+  height: 56px;
+  display: block;
+}
+
+.home-banner-copy {
+  text-align: left;
+  max-width: 540px;
+}
+
+@media (max-width: 640px) {
+  .home-banner-copy {
+    text-align: center;
+  }
+}
+
+.home-banner-title {
+  font-family: var(--tx-font-sans);
+  font-size: clamp(1.5rem, 2.8vw, 2.05rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  margin: 0 0 6px;
+  white-space: normal;
+  line-height: 1.15;
+}
+
+.home-banner-subtitle {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.home-banner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.home-open-btn {
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 90ms ease;
+}
+
+.home-open-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.home-open-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.home-open-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
+
+.home-format-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 780px;
+}
+
+.home-format-chip {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-primary) 72%, var(--bg-tertiary));
+  border: 1px solid var(--border);
+}
+
+.home-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  box-shadow: var(--tx-shadow-card);
+}
+
+.home-card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.home-quality-card {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  box-shadow: var(--tx-shadow-card);
+}
+
+/* 6 languages (en, ms, de, zh-CN, ru, es) — balanced 3×2 grid */
+.home-language-buttons {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.home-language-buttons .home-quality-btn {
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.home-quality-btn {
+  border-radius: 6px;
+  font-weight: 500;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.home-quality-btn.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* Tactile keyboard shortcut keycaps */
+.home-shortcut-key,
+.home-shortcut-hint kbd {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 11px;
+  color: var(--text-primary);
+}
+
+.home-footer {
+  padding-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+.home-footer-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.home-footer-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Floating Canvas Controls & Context Chips ──────────────────────────── */
+.board-overlay,
+.board-ribbon,
+.pdf-toolbar {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.settings-tabs-row .icon-tab.active,
+.library-tab.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}

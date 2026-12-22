@@ -190,7 +190,7 @@ function Setup({ onDone }: { onDone: () => void }) {
             placeholder={p.has_key ? t('assistant.setup.keySavedHint', 'Saved, ends in {hint}. Paste a new one to replace it.', { hint: p.key_hint ?? '…' }) : t('assistant.setup.pasteKey', 'Paste your API key')}
             onChange={e => setKey(e.target.value)} />
           <span className="asst-field-note">
-            {t('assistant.setup.keyStored', 'Stored on the BoardRipper server for this browser only, never shown again.')}{' '}
+            {t('assistant.setup.keyStored', 'Stored on the TraceX Litar Broad server for this browser only, never shown again.')}{' '}
             {p.key_url && <a href={p.key_url} target="_blank" rel="noreferrer">{t('assistant.setup.getKey', 'Get a key')}</a>}
             {p.has_key && <> · <button type="button" className="asst-link" onClick={() => assistantStore.saveConfig({ provider: pid, clear_key: true })}>{t('assistant.setup.removeKey', 'Remove the saved key')}</button></>}
           </span>
@@ -200,7 +200,7 @@ function Setup({ onDone }: { onDone: () => void }) {
         <label className="asst-field">
           <span>{/* i18n: field label: the network address (URL) of a local model server */ t('assistant.setup.address', 'Address')}</span>
           <input type="text" spellCheck={false} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} translate="no" />
-          <span className="asst-field-note">{t('assistant.setup.addressNote', 'As the BoardRipper server reaches it. On a NAS, use the computer’s network address, not localhost.')}</span>
+          <span className="asst-field-note">{t('assistant.setup.addressNote', 'As the TraceX Litar Broad server reaches it. On a NAS, use the computer’s network address, not localhost.')}</span>
         </label>
       )}
       <label className="asst-field">
@@ -227,7 +227,7 @@ function Setup({ onDone }: { onDone: () => void }) {
         {assistantStore.ready && <button type="button" className="ai-btn" onClick={onDone}>{t('assistant.setup.backToChat', 'Back to the chat')}</button>}
       </div>
       <p className="settings-hint asst-sub-note">
-        {/* i18n: the product names are brands — keep them */ t('assistant.setup.subscriptions', 'Have Claude Pro or Max, ChatGPT Plus or Pro, or Google AI Pro? Those plans are for the vendors’ own apps. Connect Claude Code, Claude Desktop or Codex to BoardRipper instead:')}{' '}
+        {/* i18n: the product names are brands — keep them */ t('assistant.setup.subscriptions', 'Have Claude Pro or Max, ChatGPT Plus or Pro, or Google AI Pro? Those plans are for the vendors’ own apps. Connect Claude Code, Claude Desktop or Codex to TraceX Litar Broad instead:')}{' '}
         <button type="button" className="asst-link" onClick={() => showSidebarTab('settings')}>{t('assistant.setup.integrationsLink', 'Settings ▸ Integrations')}</button>.
       </p>
     </div>
@@ -289,7 +289,7 @@ export function AssistantPanel() {
     return (
       <div className="asst-panel">
         <p className="settings-hint" style={{ padding: 12 }}>
-          {t('assistant.noBackend.intro', 'The assistant runs on the BoardRipper server.')}{' '}
+          {t('assistant.noBackend.intro', 'The assistant runs on the TraceX Litar Broad server.')}{' '}
           {isElectron() ? t('assistant.noBackend.electron', 'Turn the AI server on in Settings ▸ Integrations to use it.') : t('assistant.noBackend.lite', 'This version has no server.')}
         </p>
       </div>

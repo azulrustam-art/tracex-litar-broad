@@ -624,7 +624,7 @@ export function parseEagleBRD(buffer: ArrayBuffer): BoardData {
     throw new Error(
       'This .brd is not an EAGLE XML board. EAGLE 5.x and older wrote a ' +
       'proprietary binary .brd — open it in EAGLE 6 or newer and re-save to ' +
-      'convert it to the XML format, which BoardRipper can read.',
+      'convert it to the XML format, which TraceX Litar Broad can read.',
     );
   }
 

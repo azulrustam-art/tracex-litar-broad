@@ -36,7 +36,7 @@ function RootErrorFallback({ error, onReset }: { error: Error; onReset: () => vo
   const t = useT();
   return (
     <div className="panel-error-boundary root-error-boundary" data-testid="root-error-boundary">
-      <div className="panel-error-title">{t('error.root.title', 'BoardRipper hit an error')}</div>
+      <div className="panel-error-title">{t('error.root.title', 'TraceX Litar Broad hit an error')}</div>
       <div className="panel-error-message">{error.message || t('error.root.generic', 'An unexpected error occurred.')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="panel-error-reset" onClick={onReset}>{/* i18n: remounts the interface without reloading the page; open boards stay */ t('error.root.reloadInterface', 'Reload interface')}</button>

@@ -1,6 +1,5 @@
 {
-  "about.source": "link to the source code repository",
-  "about.website": "link to the project website",
+  "about.source": "link to the upstream source code repository",
   "assistant.approve.allow": "button: let the assistant do this once",
   "assistant.approve.deny": "button: refuse the assistant's request",
   "assistant.setup.address": "field label: the network address (URL) of a local model server",

@@ -136,15 +136,15 @@ export default defineConfig(({ mode }) => {
           // BR_LEGACY=1 (scripts/deploy-lite.sh --legacy): the same app built
           // for older browsers, published at /boardripper/legacy-web/ next
           // to the main one. A different name so an iPad can install both.
-          name: process.env.BR_LEGACY ? 'BoardRipper Legacy' : 'BoardRipper',
-          short_name: process.env.BR_LEGACY ? 'BR Legacy' : 'BoardRipper',
-          description: 'PCB boardview viewer & inspector — open boardview files and PDFs locally.',
+          name: process.env.BR_LEGACY ? 'TraceX Litar Broad Legacy' : 'TraceX Litar Broad',
+          short_name: process.env.BR_LEGACY ? 'TraceX Legacy' : 'TraceX',
+          description: 'TraceX Litar Broad — PCB boardview & schematic PDF inspector for board-level repair.',
           // Relative so the installed app works under a sub-path AND a web.app root.
           start_url: '.',
           scope: '.',
           display: 'standalone',
-          background_color: '#0b0f14',
-          theme_color: '#0b0f14',
+          background_color: '#0a0f18',
+          theme_color: '#0d1522',
           icons: [
             // PNGs rasterised from logo.svg (public/). iOS ignores SVG manifest
             // icons entirely; Chrome's install prompt wants 192 + 512 PNG.

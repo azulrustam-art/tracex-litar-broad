@@ -14,7 +14,7 @@ import { getMcpClientIdentity, startMcpBridge } from './mcp-bridge';
 import { log } from './log-store';
 import { t } from '../i18n';
 
-const unreachable = () => t('assistant.error.unreachable', 'Could not reach BoardRipper.');
+const unreachable = () => t('assistant.error.unreachable', 'Could not reach TraceX Litar Broad.');
 const unavailable = (status: number) => t('assistant.error.unavailable', 'The assistant is not available (HTTP {status}).', { status });
 
 export interface AssistantProvider {
@@ -249,7 +249,7 @@ export const assistantStore = {
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') {
         log.ui.warn('assistant stream failed', e);
-        handleEvent({ type: 'error', message: t('assistant.error.connectionLost', 'The connection to BoardRipper was lost.') });
+        handleEvent({ type: 'error', message: t('assistant.error.connectionLost', 'The connection to TraceX Litar Broad was lost.') });
       }
     } finally {
       abort = null;

@@ -27,6 +27,7 @@ import { countInBoardTab, countInPdf, findInBoardTab, findInPdf } from '../store
 import { SearchScopeBadge, type SearchScope } from './SearchScopeBadge';
 import { isTwoWindowMode, toggleTwoWindowMode, onTwoWindowModeChange } from '../store/two-window-mode';
 import { uiZoom } from '../store/ui-zoom';
+import { BRAND_NAME, BRAND_SHORT, BRAND_SUBTITLE, UPSTREAM_NAME, UPSTREAM_URL } from '../brand';
 
 declare const __APP_VERSION__: string;
 
@@ -36,19 +37,17 @@ declare const __APP_VERSION__: string;
  *  builds like "dev" are shown verbatim (no spurious "vdev"). */
 
 /** Hosted lite build only: download the single self-contained offline copy
- *  (boardripper-lite.html). Sits in the top-right slot where the self-update
- *  badge lives on the backend build. Relative href so it resolves under the
- *  /boardripper/web/ sub-path. Hidden in the offline file itself (you can't
- *  re-download it while running from file://). */
+ *  (tracex-litar-broad-lite.html). Sits in the top-right slot where the
+ *  self-update badge lives on the backend build. */
 function DownloadOfflineButton() {
   const t = useT();
   return (
     <a
       className="toolbar-btn"
-      href="./boardripper-lite.html"
-      download="boardripper-lite.html"
+      href="./tracex-litar-broad-lite.html"
+      download="tracex-litar-broad-lite.html"
       data-testid="download-offline"
-      title={t('toolbar.offlineCopy.title', 'Download BoardRipper as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
+      title={t('toolbar.offlineCopy.title', 'Download TraceX Litar Broad as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <IconDownload size={15} stroke={2} />
@@ -57,12 +56,8 @@ function DownloadOfflineButton() {
   );
 }
 
-/** Small (i) next to the update badge: who wrote this, what it is, and where
- *  to support it. Renders in every build (lite/offline/Electron included) —
- *  unlike the update badge, which is backend-only — because this is the one
- *  always-visible place the project introduces itself. The long version lives
- *  in Settings ▸ About; keep the two in step, and both in step with the
- *  "Support the project" section on landing/index.html. */
+/** Small (i) next to the update badge: project info, license, and AGPL-3.0
+ *  upstream attribution. Renders in every build. */
 function InfoBadge() {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -84,8 +79,8 @@ function InfoBadge() {
         data-testid="info-badge"
         className={`toolbar-btn toolbar-info-badge${open ? ' active' : ''}`}
         onClick={() => setOpen(v => !v)}
-        title={t('about.button', 'About BoardRipper')}
-        aria-label={t('about.button', 'About BoardRipper')}
+        title={t('about.button', 'About TraceX Litar Broad')}
+        aria-label={t('about.button', 'About TraceX Litar Broad')}
       >
         <IconInfoCircle size={15} stroke={2} />
       </button>
@@ -93,24 +88,23 @@ function InfoBadge() {
       {open && (
         <div className="update-dropdown info-dropdown">
           <div className="update-dropdown-header">
-            <div className="update-dropdown-header-main">
-              <span>{t('about.title', 'BoardRipper {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
+            <div className="update-dropdown-header-main info-dropdown-brand-row">
+              <img src="./logo.svg" alt="" className="info-dropdown-logo" width={20} height={20} />
+              <span>{t('about.title', 'TraceX Litar Broad {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
             </div>
-            <button className="update-dropdown-close" onClick={() => setOpen(false)}>x</button>
+            <button className="update-dropdown-close" onClick={() => setOpen(false)} aria-label={t('about.button', 'About TraceX Litar Broad')}>×</button>
           </div>
           <div className="update-dropdown-body info-dropdown-body">
             <p>
-              {t('about.intro', 'Built as a tool for my own repair shop, then shared once it turned out useful. Free software under AGPL-3.0 — no accounts, no paywall, no telemetry; your boards stay on your machine.')}
+              {t('about.intro', 'TraceX Litar Broad is a self-hosted PCB boardview and schematic PDF inspection workbench for board-level repair. Free software under GNU AGPL-3.0 — no accounts, no paywall, no telemetry; your boards stay on your machine.')}
             </p>
-            <p className="info-dropdown-author">{t('about.author', 'by Alexey Lavrov — RipperDoc, Munich')}</p>
-            <p>
-              {t('about.support', 'Development runs about €100 a month in AI tokens out of my own pocket. If BoardRipper is useful to you, support is genuinely appreciated.')}
+            <p className="info-dropdown-author" translate="no">
+              {t('about.author', 'Based on BoardRipper by Alexey Lavrov (GNU AGPL-3.0)')}
             </p>
             <div className="info-dropdown-links">
-              <a href="https://buymeacoffee.com/inwerp" target="_blank" rel="noopener noreferrer"
-                className="info-dropdown-donate">{t('about.donate', 'Buy me a coffee')}</a>
-              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{/* i18n: link to the project website */ t('about.website', 'Website')}</a>
-              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the source code repository */ t('about.source', 'Source')}</a>
+              <a href={UPSTREAM_URL} target="_blank" rel="noopener noreferrer" translate="no">
+                {/* i18n: link to the upstream source code repository */ t('about.source', 'Source')} ({UPSTREAM_NAME})
+              </a>
             </div>
           </div>
         </div>
@@ -242,15 +236,8 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
               <p>{t('update.unverified.pull', 'To update, pull the new image yourself:')}</p>
               <code translate="no">docker compose pull{'\n'}docker compose up -d</code>
               <p>
-                {/* One sentence around a link: the two halves are one message
-                    split at the anchor, so a translation keeps the link. */}
-                {t('update.unverified.keyBefore', 'The current signing key is published at')}{' '}
-                <a
-                  href="https://www.ripperdoc.de/boardripper/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  translate="no"
-                >ripperdoc.de/boardripper</a>{t('update.unverified.keyAfter', ', so you can confirm the release is the maintainer’s before installing it.')}
+                {t('update.unverified.keyBefore', 'Verify the release signing key from your deployment source')}{' '}
+                {t('update.unverified.keyAfter', 'before installing it.')}
               </p>
             </div>
           )}
@@ -275,11 +262,11 @@ function UpdateBadge({ update }: { update: ReturnType<typeof useUpdateStore> }) 
               ) : (
                 <a
                   className="update-dropdown-btn"
-                  href="https://www.ripperdoc.de/boardripper/"
+                  href={UPSTREAM_URL}
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                 >
-                  {t('update.download', 'Download from ripperdoc.de')}
+                  {t('update.download', 'View release source')}
                 </a>
               )}
               <div className="update-dropdown-actions-right">
@@ -678,6 +665,12 @@ export function Toolbar() {
           mirror, butterfly and traces live in the board ribbon now — same
           store actions, same shortcuts, only the button's home moved. ── */}
       <SidebarCycleButton />
+      <div className="toolbar-brand" translate="no" aria-label={BRAND_NAME}>
+        <img src="./logo.svg" alt="" className="toolbar-brand-logo" width={22} height={22} />
+        <span className="toolbar-brand-name">{BRAND_SHORT}</span>
+        <span className="toolbar-brand-sub">{BRAND_SUBTITLE}</span>
+      </div>
+      <span className="toolbar-brand-divider" aria-hidden="true" />
       <button
         onClick={handleFileOpen}
         className="toolbar-btn toolbar-quiet"
