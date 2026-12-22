@@ -1,6 +1,5 @@
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useMemoryStat } from '../hooks/useMemoryStat';
-import { getAllExtensions } from '../parsers/registry';
 import { useT } from '../i18n/react';
 
 declare const __APP_VERSION__: string;
@@ -58,7 +57,7 @@ export function StatusBar() {
           )}
         </>
       ) : (
-        <span className="statusbar-metric">{t('status.idle', 'TraceX Litar Broad v{version} — Supports {formats} formats', { version: __APP_VERSION__, formats: getAllExtensions().join(', ') })}</span>
+        <span className="statusbar-metric">{t('status.idle', 'TraceX Litar Broad v{version}', { version: __APP_VERSION__ })}</span>
       )}
       {mem && (
         <>

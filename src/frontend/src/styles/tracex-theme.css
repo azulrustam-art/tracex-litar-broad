@@ -29,7 +29,6 @@ html, body, #root {
 
 code, kbd, pre,
 .statusbar,
-.home-format-chip,
 .home-shortcut-key,
 .update-dropdown-version,
 .update-dropdown-version-tag,
@@ -546,14 +545,6 @@ code, kbd, pre,
   color: var(--text-secondary);
 }
 
-.home-banner-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .home-open-btn {
   min-height: 38px;
   padding: 0 18px;
@@ -580,25 +571,6 @@ code, kbd, pre,
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: var(--accent-fg);
-}
-
-.home-format-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  max-width: 780px;
-}
-
-.home-format-chip {
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  padding: 3px 8px;
-  border-radius: 5px;
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--bg-primary) 72%, var(--bg-tertiary));
-  border: 1px solid var(--border);
 }
 
 .home-card {

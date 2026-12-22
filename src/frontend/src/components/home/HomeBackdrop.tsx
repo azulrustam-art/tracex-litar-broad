@@ -6,7 +6,7 @@ import { databankStore } from '../../store/databank-store';
 import { isLiteBuild } from '../../store/build-mode';
 import { fileInputRefs } from '../../store/file-inputs';
 import { boardStore } from '../../store/board-store';
-import { IconFolderOpen, IconUpload } from '@tabler/icons-react';
+import { IconUpload } from '@tabler/icons-react';
 import { pdfStore } from '../../store/pdf-store';
 import { updateStore } from '../../store/update-store';
 import { renderSettingsStore, type RenderSettings } from '../../store/render-settings';
@@ -234,16 +234,8 @@ function CollapsibleCard({
 // Banner + rant
 // ─────────────────────────────────────────────────────────────
 
-const SUPPORTED_BADGES = ['BVR1/3', 'BRD', 'BDV', 'FZ', 'XZZ', 'TVW', 'Allegro', 'Altium', 'KiCad', 'EAGLE', 'PDF'];
-
 function Banner() {
   const t = useT();
-  const handleOpen = useCallback(() => {
-    fileInputRefs.board?.click();
-  }, []);
-  const handleLibrary = useCallback(() => {
-    showSidebarTab('library');
-  }, []);
 
   return (
     <header className="home-banner">
@@ -257,25 +249,6 @@ function Banner() {
             {t('home.hero.subtitle', 'PCB boardview & schematic PDF inspection workbench for precision board-level repair.')}
           </p>
         </div>
-      </div>
-
-      <div className="home-banner-actions">
-        <button type="button" className="home-open-btn home-open-btn-primary" onClick={handleOpen}>
-          <IconUpload size={17} stroke={2} />
-          <span>{t('home.hero.openFile', 'Open Board / PDF')}</span>
-        </button>
-        {!isLiteBuild() && (
-          <button type="button" className="home-open-btn" onClick={handleLibrary}>
-            <IconFolderOpen size={17} stroke={1.9} />
-            <span>{t('home.hero.openLibrary', 'Browse Library')}</span>
-          </button>
-        )}
-      </div>
-
-      <div className="home-format-strip" aria-label="Supported formats" translate="no">
-        {SUPPORTED_BADGES.map((fmt) => (
-          <span key={fmt} className="home-format-chip">{fmt}</span>
-        ))}
       </div>
     </header>
   );

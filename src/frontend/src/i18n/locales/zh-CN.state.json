@@ -2204,16 +2204,6 @@
     "at": "2026-12-03",
     "by": "fork:yueqihe@c192dd3"
   },
-  "home.hero.openFile": {
-    "state": "machine",
-    "src": "94a60a6b",
-    "date": "2026-12-22"
-  },
-  "home.hero.openLibrary": {
-    "state": "machine",
-    "src": "1cb7e68d",
-    "date": "2026-12-22"
-  },
   "home.hero.subtitle": {
     "state": "machine",
     "src": "720b6d17",
@@ -14085,7 +14075,7 @@
   },
   "status.idle": {
     "state": "machine",
-    "src": "2074c4fa",
+    "src": "74bd604a",
     "date": "2026-12-22"
   },
   "status.nails": {
