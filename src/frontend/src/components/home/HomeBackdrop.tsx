@@ -1259,6 +1259,52 @@ function HomeLanguageCard() {
   );
 }
 
+/**
+ * Theme switcher card placed at the top of the start page for 1-click access
+ * to all registered board & UI themes.
+ */
+function HomeThemeCard() {
+  const t = useT();
+  const activeId = useThemeId();
+  const list = themeStore.list();
+  const activeTheme = themeStore.activeTheme();
+  const activeRef = themeDisplayName(activeTheme);
+  const activeLabel = activeRef ? t(activeRef) : activeTheme.label;
+
+  return (
+    <div className="ui-scale-full home-quality-card home-theme-card" data-testid="home-theme-card">
+      <div className="ui-scale-full-label">
+        <span>{t('settings.tab.theme', 'Theme')}</span>
+        <span className="ui-scale-full-readout">{activeLabel}</span>
+      </div>
+      <div className="home-quality-buttons home-theme-buttons" role="radiogroup" aria-label={t('settings.tab.theme', 'Theme')}>
+        {list.map((th) => {
+          const ref = themeDisplayName(th);
+          const label = ref ? t(ref) : th.label;
+          return (
+            <button
+              key={th.id}
+              type="button"
+              role="radio"
+              aria-checked={activeId === th.id}
+              className={`home-quality-btn home-theme-btn${activeId === th.id ? ' active' : ''}`}
+              data-testid={`home-theme-${th.id}`}
+              onClick={() => themeStore.setTheme(th.id)}
+            >
+              <span
+                className="home-theme-dot"
+                aria-hidden="true"
+                style={{ background: th.board.canvasBackground, borderColor: th.ui.accent }}
+              />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function HomeBackdrop() {
   // The tab count only — not the whole board snapshot, which re-rendered
   // this hidden page (and re-parsed its Markdown) on every board change.
@@ -1273,6 +1319,7 @@ export function HomeBackdrop() {
         <div className="home-backdrop-inner">
           <Banner />
           <div className="home-ui-scale-row">
+            <HomeThemeCard />
             <HomeLanguageCard />
             <InterfaceScaleSlider />
             <QualityPresetCard />

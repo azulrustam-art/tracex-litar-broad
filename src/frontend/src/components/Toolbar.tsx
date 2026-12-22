@@ -1,6 +1,6 @@
-import { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import { useRef, useEffect, useState, useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle } from '@tabler/icons-react';
+import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconPalette, IconChevronDown, IconCheck } from '@tabler/icons-react';
 import { boardStore } from '../store/board-store';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useUpdateStore } from '../hooks/useUpdateStore';
@@ -27,6 +27,7 @@ import { countInBoardTab, countInPdf, findInBoardTab, findInPdf } from '../store
 import { SearchScopeBadge, type SearchScope } from './SearchScopeBadge';
 import { isTwoWindowMode, toggleTwoWindowMode, onTwoWindowModeChange } from '../store/two-window-mode';
 import { uiZoom } from '../store/ui-zoom';
+import { themeStore, themeDisplayName } from '../store/themes';
 import { BRAND_NAME, BRAND_SHORT, BRAND_SUBTITLE, UPSTREAM_NAME, UPSTREAM_URL } from '../brand';
 
 declare const __APP_VERSION__: string;
@@ -53,6 +54,120 @@ function DownloadOfflineButton() {
       <IconDownload size={15} stroke={2} />
       {t('toolbar.offlineCopy.label', 'Offline copy')}
     </a>
+  );
+}
+
+/** Top-bar quick theme switcher popover. */
+function ThemeBadge() {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const activeId = useSyncExternalStore(
+    (cb) => themeStore.subscribe(cb),
+    () => themeStore.activeId,
+  );
+  const themes = themeStore.list();
+  const activeTheme = themeStore.activeTheme();
+  const activeRef = themeDisplayName(activeTheme);
+  const activeLabel = activeRef ? t(activeRef) : activeTheme.label;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="update-badge-wrap" ref={ref}>
+      <button
+        type="button"
+        data-testid="toolbar-theme-btn"
+        className={`toolbar-btn toolbar-quiet toolbar-theme-btn${open ? ' active' : ''}`}
+        onClick={() => setOpen(v => !v)}
+        aria-label={t('settings.tab.theme', 'Theme')}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        data-tooltip={t('settings.tab.theme', 'Theme')}
+      >
+        <IconPalette size={15} stroke={1.85} />
+        <span
+          className="toolbar-theme-btn-dot"
+          aria-hidden="true"
+          style={{ background: activeTheme.ui.accent, borderColor: activeTheme.ui.border }}
+        />
+        <span className="toolbar-theme-btn-label">{activeLabel}</span>
+        <IconChevronDown size={13} stroke={2} />
+      </button>
+
+      {open && (
+        <div className="update-dropdown toolbar-theme-dropdown" data-testid="toolbar-theme-dropdown" role="menu">
+          <div className="update-dropdown-header">
+            <div className="update-dropdown-header-main">
+              <span>{t('settings.tab.theme', 'Theme')}</span>
+            </div>
+            <button
+              type="button"
+              className="update-dropdown-close"
+              onClick={() => setOpen(false)}
+              aria-label={t('settings.tab.theme', 'Theme')}
+            >
+              ×
+            </button>
+          </div>
+          <div className="toolbar-theme-list">
+            {themes.map((th) => {
+              const refName = themeDisplayName(th);
+              const label = refName ? t(refName) : th.label;
+              const isActive = th.id === activeId;
+              return (
+                <button
+                  key={th.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={isActive}
+                  className={`toolbar-theme-option${isActive ? ' active' : ''}`}
+                  data-testid={`toolbar-theme-opt-${th.id}`}
+                  onClick={() => {
+                    themeStore.setTheme(th.id);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="toolbar-theme-swatch" aria-hidden="true">
+                    <span style={{ background: th.ui.bgPrimary }} />
+                    <span style={{ background: th.ui.bgSecondary }} />
+                    <span style={{ background: th.ui.accent }} />
+                  </span>
+                  <span className="toolbar-theme-option-name">{label}</span>
+                  {isActive && <IconCheck size={14} stroke={2.2} className="toolbar-theme-check" />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="toolbar-theme-footer">
+            <button
+              type="button"
+              className="toolbar-theme-settings-link"
+              onClick={() => {
+                showSidebarTab('settings');
+                setOpen(false);
+              }}
+            >
+              {t('home.quick.openSettings', 'Open full Settings →')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -710,6 +825,7 @@ export function Toolbar() {
           the toolbar — removed until the feature actually ships, at which
           point it belongs in an overflow menu. exportToBVR3 stays in parsers. */}
 
+      <ThemeBadge />
       <InfoBadge />
       {!isElectron() && !isLiteBuild() && <UpdateBadge update={update} />}
       {isElectron() && <DesktopUpdateBadge />}
