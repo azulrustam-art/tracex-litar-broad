@@ -45,8 +45,8 @@ function DownloadOfflineButton() {
   return (
     <a
       className="toolbar-btn"
-      href="./tracex-litar-broad-lite.html"
-      download="tracex-litar-broad-lite.html"
+      href="./tracex-litar-broad-offline.html"
+      download="tracex-litar-broad-offline.html"
       data-testid="download-offline"
       title={t('toolbar.offlineCopy.title', 'Download TraceX Litar Broad as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}

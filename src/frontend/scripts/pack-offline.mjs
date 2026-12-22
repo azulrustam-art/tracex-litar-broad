@@ -10,13 +10,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const OUT = fileURLToPath(new URL('../dist-offline', import.meta.url));
+const OUT_FILE = 'tracex-litar-broad-offline.html';
 let html = await readFile(join(OUT, 'index.html'), 'utf8');
 
-// Inline the favicon (logo.svg) as a data URI so no external file is needed.
+// Inline the logo/favicon (logo.svg) as a data URI so no external file is needed.
 try {
   const svg = await readFile(join(OUT, 'logo.svg'), 'utf8');
   const dataUri = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
   html = html.replace(/href="\.\/logo\.svg"/g, `href="${dataUri}"`);
+  html = html.replace(/"\.\/logo\.svg"/g, `"${dataUri}"`);
 } catch { /* no favicon shipped — fine */ }
 
 // The single file is a download, not an installable site: an external
@@ -24,15 +26,15 @@ try {
 // (tests/offline-file.spec.ts asserts zero failed loads).
 html = html.replace(/\s*<link rel="apple-touch-icon"[^>]*>/g, '');
 
-await writeFile(join(OUT, 'boardripper-lite.html'), html);
+await writeFile(join(OUT, OUT_FILE), html);
 
 // Keep ONLY the single file.
 for (const entry of await readdir(OUT)) {
-  if (entry !== 'boardripper-lite.html') await rm(join(OUT, entry), { recursive: true, force: true });
+  if (entry !== OUT_FILE) await rm(join(OUT, entry), { recursive: true, force: true });
 }
 
 // The authoritative "no external refs" check is the file:// E2E
 // (tests/offline-file.spec.ts): any real external reference would fail to load
 // under file:// and surface as a failed request. A regex scan here can't tell a
 // real tag from the src=/href= string literals inside 7 MB of inlined app JS.
-console.log(`packed dist-offline/boardripper-lite.html (${(html.length / 1024 / 1024).toFixed(1)} MB)`);
+console.log(`packed dist-offline/${OUT_FILE} (${(html.length / 1024 / 1024).toFixed(1)} MB)`);
