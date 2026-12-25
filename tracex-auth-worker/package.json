@@ -1,0 +1,18 @@
+{
+  "name": "tracex-auth-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 execute tracex_auth_db --file=./schema.sql --local",
+    "db:migrate:remote": "wrangler d1 execute tracex_auth_db --file=./schema.sql --remote",
+    "coupons:generate": "node scripts/coupons-cli.mjs generate",
+    "coupons:export": "node scripts/coupons-cli.mjs export",
+    "test": "node --test test/index.test.mjs test/coupons-cli.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

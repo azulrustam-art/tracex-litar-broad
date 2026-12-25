@@ -1,0 +1,10 @@
+# Copy to `.dev.vars` for local `wrangler dev` only. NEVER commit `.dev.vars`.
+# For production, upload secrets with:
+#   npx wrangler secret put JWT_SECRET
+#   npx wrangler secret put ADMIN_API_KEY
+
+JWT_SECRET="replace-with-at-least-32-bytes-random-hex-secret"
+ADMIN_API_KEY="replace-with-strong-random-admin-api-key"
+GOOGLE_CLIENT_ID="YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+ENTITLEMENT_DAYS="14"
+CORS_ORIGIN="*"

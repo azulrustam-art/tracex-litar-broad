@@ -1,0 +1,12 @@
+name = "tracex-auth-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GOOGLE_CLIENT_ID = "your-google-oauth-client-id.apps.googleusercontent.com"
+ENTITLEMENT_DAYS = "14"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tracex_auth_db"
+database_id = "cf696166-0208-4875-85ed-e79bea7b208a"
