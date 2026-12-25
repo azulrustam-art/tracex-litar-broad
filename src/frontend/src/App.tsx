@@ -24,6 +24,7 @@ import { BoardViewerPanel } from './panels/BoardViewerPanel';
 import { PdfViewerPanel } from './panels/PdfViewerPanel';
 import { DatabaseEditorPanel } from './panels/DatabaseEditorPanel';
 import { WorklistPanel } from './panels/WorklistPanel';
+import { MicroscopePanel } from './panels/MicroscopePanel';
 import { BoardTab } from './components/BoardTab';
 import { PdfTab } from './components/PdfTab';
 import { HomeBackdrop } from './components/home/HomeBackdrop';
@@ -75,6 +76,11 @@ const components: Record<string, React.FC<IDockviewPanelProps>> = {
   worklist: () => (
     <PanelErrorBoundary label={msg('panel.worklist.title', 'Worklist')}>
       <WorklistPanel />
+    </PanelErrorBoundary>
+  ),
+  microscope: () => (
+    <PanelErrorBoundary label={msg('panel.microscope.title', 'Microscope')}>
+      <MicroscopePanel />
     </PanelErrorBoundary>
   ),
 };

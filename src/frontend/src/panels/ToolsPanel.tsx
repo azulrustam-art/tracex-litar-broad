@@ -1,12 +1,14 @@
 import { useDatabank } from '../hooks/useDatabank';
 import { useT } from '../i18n/react';
 import { msg, type MessageRef } from '../i18n';
-import { ensureDatabaseEditorPanel } from '../store/dockview-api';
+import { ensureDatabaseEditorPanel, ensureMicroscopePanel } from '../store/dockview-api';
 import { ResistorColorTool } from './tools/ResistorColorTool';
 import { SmdResistorTool } from './tools/SmdResistorTool';
 import { CapacitorTool } from './tools/CapacitorTool';
 import { WorklistsTool } from './tools/WorklistsTool';
 import { PartCompareTool } from './tools/PartCompareTool';
+import { RepairLogTool } from './tools/RepairLogTool';
+import { PlaybooksTool } from './tools/PlaybooksTool';
 // Which tool is open lives outside this component so the board right-click can
 // navigate straight to Part comparison. See `tools/tools-nav.ts`.
 import { setActiveTool, useActiveTool, type ToolId } from './tools/tools-nav';
@@ -18,6 +20,8 @@ const TOOL_TITLES: Record<ToolId, MessageRef> = {
   capacitor: msg('tools.capacitor.title', 'Capacitor converter'),
   worklists: msg('tools.worklists.title', 'Worklists'),
   partcompare: msg('tools.compare.title', 'Part comparison'),
+  repairlog: msg('tools.repairlog.title', 'Repair & Measurement Log'),
+  playbooks: msg('tools.playbooks.title', 'Diagnostic Playbooks'),
 };
 
 const CALCULATORS: { id: ToolId; hint: MessageRef }[] = [
@@ -49,6 +53,8 @@ export function ToolsPanel() {
           {activeTool === 'capacitor' && <CapacitorTool />}
           {activeTool === 'worklists' && <WorklistsTool />}
           {activeTool === 'partcompare' && <PartCompareTool />}
+          {activeTool === 'repairlog' && <RepairLogTool />}
+          {activeTool === 'playbooks' && <PlaybooksTool />}
         </div>
       </div>
     );
@@ -72,6 +78,37 @@ export function ToolsPanel() {
       ))}
 
       <div className="tools-group-label">{/* i18n: group heading for the non-calculator tools */ t('tools.group.workbench', 'Workbench')}</div>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-microscope"
+        onClick={ensureMicroscopePanel}
+      >
+        <span className="tools-entry-text">
+          {t('tools.microscope.title', 'Microscope Camera')}
+          <small>{t('tools.microscope.hint', 'live USB microscope feed, reticle, and snapshots')}</small>
+        </span>
+        <span className="tools-entry-status">{/* i18n: status tag beside a tool that opens as its own panel instead of inline */ t('tools.opensPanel', 'opens panel')}</span>
+      </button>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-repairlog"
+        onClick={() => setActiveTool('repairlog')}
+      >
+        <span className="tools-entry-text">
+          {t(TOOL_TITLES.repairlog)}
+          <small>{t('tools.repairlog.hint', 'cases, diode/voltage readings, photos, and export')}</small>
+        </span>
+      </button>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-playbooks"
+        onClick={() => setActiveTool('playbooks')}
+      >
+        <span className="tools-entry-text">
+          {t(TOOL_TITLES.playbooks)}
+          <small>{t('tools.playbooks.hint', 'step-by-step bench checks linked to board nets')}</small>
+        </span>
+      </button>
       <button
         className="tools-entry"
         data-testid="tools-entry-partcompare"

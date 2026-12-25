@@ -805,3 +805,837 @@ code, kbd, pre,
   flex-shrink: 0;
 }
 
+/* ── USB Microscope Camera Panel ───────────────────────────────────────── */
+.microscope-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.microscope-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.microscope-toolbar .toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.microscope-select {
+  max-width: 190px;
+  min-width: 110px;
+  height: 28px;
+  padding: 0 6px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.microscope-spacer {
+  flex: 1 1 8px;
+}
+
+.microscope-zoom-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--tx-font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 0 4px;
+}
+
+.microscope-zoom-wrap input[type='range'] {
+  width: 72px;
+  accent-color: var(--accent);
+}
+
+.microscope-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-primary) 92%, #000);
+  user-select: none;
+  touch-action: none;
+}
+
+.microscope-stage.is-pannable {
+  cursor: grab;
+}
+
+.microscope-stage.is-pannable:active {
+  cursor: grabbing;
+}
+
+.microscope-media {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.microscope-reticle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.microscope-reticle line,
+.microscope-reticle circle {
+  stroke: color-mix(in srgb, var(--accent) 78%, transparent);
+  stroke-width: 0.6;
+  fill: none;
+}
+
+.microscope-reticle-dot {
+  fill: var(--accent) !important;
+  stroke: none !important;
+}
+
+.microscope-empty {
+  max-width: 360px;
+  padding: 24px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+}
+
+.microscope-empty > svg {
+  color: var(--accent);
+  opacity: 0.85;
+}
+
+.microscope-empty h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.microscope-empty p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.microscope-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* ── Repair Case & Measurement Log Tool ────────────────────────────────── */
+.repairlog-tool,
+.playbooks-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.repairlog-top,
+.repairlog-actions-row,
+.repairlog-section-head,
+.repairlog-photo-actions,
+.repairlog-grid-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repairlog-section-head {
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.repairlog-spacer,
+.playbook-spacer {
+  flex: 1 1 auto;
+}
+
+.repairlog-select,
+.repairlog-field input,
+.repairlog-field textarea,
+.repairlog-card input,
+.repairlog-card select,
+.playbook-log-form input,
+.playbook-log-form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 7px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.repairlog-select {
+  flex: 1 1 auto;
+  height: 28px;
+  padding: 0 6px;
+}
+
+.repairlog-field textarea {
+  resize: vertical;
+  min-height: 46px;
+}
+
+.repairlog-field input:focus,
+.repairlog-field textarea:focus,
+.repairlog-card input:focus,
+.repairlog-card select:focus,
+.playbook-log-form input:focus,
+.playbook-log-form select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.repairlog-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.repairlog-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.repairlog-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.repairlog-btn-primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+
+.repairlog-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.repairlog-btn-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.repairlog-empty {
+  padding: 16px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  text-align: center;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.repairlog-empty p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.repairlog-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+}
+
+.repairlog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.repairlog-field > span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.repairlog-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.repairlog-grid-add select {
+  flex: 1 1 auto;
+}
+
+.repairlog-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.repairlog-pill {
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.repairlog-pill.is-active {
+  color: var(--text-primary);
+  border-color: var(--accent);
+  background: var(--surface-active);
+}
+
+.repairlog-pill.status-fixed.is-active {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 22%, transparent);
+}
+
+.repairlog-pill.status-waiting_parts.is-active {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 22%, transparent);
+}
+
+.repairlog-pill.status-unrepairable.is-active {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+}
+
+.repairlog-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.repairlog-link-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.repairlog-link-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.repairlog-meas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.repairlog-meas-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--bg-primary);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.repairlog-meas-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.repairlog-target-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--tx-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.repairlog-target-btn.is-clickable {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.repairlog-target-btn.is-clickable:hover {
+  text-decoration: underline;
+}
+
+.repairlog-meas-kind {
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.repairlog-meas-val {
+  font-family: var(--tx-font-mono);
+  font-size: 11.5px;
+}
+
+.repairlog-meas-exp {
+  font-family: var(--tx-font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.repairlog-verdict {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
+}
+
+.repairlog-verdict.verdict-ok {
+  background: color-mix(in srgb, var(--success) 22%, transparent);
+  color: color-mix(in srgb, var(--success) 80%, var(--text-primary));
+}
+
+.repairlog-verdict.verdict-short,
+.repairlog-verdict.verdict-open {
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+  color: color-mix(in srgb, var(--danger) 85%, var(--text-primary));
+}
+
+.repairlog-verdict.verdict-abnormal {
+  background: color-mix(in srgb, var(--warning) 22%, transparent);
+  color: color-mix(in srgb, var(--warning) 85%, var(--text-primary));
+}
+
+.repairlog-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.repairlog-icon-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.repairlog-muted {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.repairlog-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.repairlog-photo-tile {
+  position: relative;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  aspect-ratio: 4 / 3;
+  background: var(--bg-primary);
+}
+
+.repairlog-photo-thumb-btn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.repairlog-photo-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.repairlog-photo-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.repairlog-photo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.repairlog-photo-full {
+  width: 100%;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  object-fit: contain;
+  max-height: 240px;
+  background: var(--bg-primary);
+}
+
+/* ── Interactive Diagnostic Playbooks Tool ─────────────────────────────── */
+.playbooks-intro {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.playbooks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.playbook-card {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.playbook-card.is-open {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.playbook-card-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.playbook-card-head:hover {
+  background: var(--surface-hover);
+}
+
+.playbook-chevron {
+  color: var(--text-secondary);
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.playbook-card-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.playbook-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.playbook-card-summary {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.playbook-count {
+  font-family: var(--tx-font-mono);
+  font-size: 10.5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.playbook-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 9px 9px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.playbook-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+}
+
+.playbook-step.state-pass {
+  border-color: color-mix(in srgb, var(--success) 65%, var(--border));
+}
+
+.playbook-step.state-fault {
+  border-color: color-mix(in srgb, var(--danger) 65%, var(--border));
+}
+
+.playbook-step-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.playbook-step-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--text-primary);
+  font-family: var(--tx-font-mono);
+  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.playbook-step-title {
+  font-size: 12px;
+  font-weight: 600;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.playbook-step-range {
+  font-family: var(--tx-font-mono);
+  font-size: 10px;
+  color: var(--accent);
+  background: var(--chip-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.playbook-step-desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.42;
+}
+
+.playbook-nets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.playbook-net-chip {
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--surface-hover);
+  color: var(--accent);
+  font-family: var(--tx-font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.playbook-net-chip:hover {
+  background: var(--surface-active);
+}
+
+.playbook-step-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.playbook-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.playbook-action-btn:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.playbook-action-btn.is-pass.is-active {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 22%, transparent);
+  color: var(--text-primary);
+}
+
+.playbook-action-btn.is-fault.is-active {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+  color: var(--text-primary);
+}
+
+.playbook-action-btn.is-active {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: var(--surface-active);
+}
+
+.playbook-log-form {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.playbook-log-row {
+  display: flex;
+  gap: 5px;
+}
+
+.playbook-log-row select {
+  flex: 1 1 auto;
+}
+
+/* ── AI Assistant Refdes Verification & Audit Bar ──────────────────────── */
+.asst-ref-unverified {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-family: var(--tx-font-mono);
+  font-size: 0.92em;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--warning) 85%, var(--text-primary));
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--warning) 75%, transparent);
+  cursor: help;
+}
+
+.asst-ref-audit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  font-size: 10.5px;
+  font-family: var(--tx-font-mono);
+}
+
+.asst-ref-audit-ok {
+  color: color-mix(in srgb, var(--success) 82%, var(--text-primary));
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.asst-ref-audit-warn {
+  color: color-mix(in srgb, var(--warning) 88%, var(--text-primary));
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+

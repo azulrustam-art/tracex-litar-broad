@@ -14,7 +14,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconPlayerStopFilled, IconSend2, IconSettings, IconPlus } from '@tabler/icons-react';
 import { assistantStore, useAssistant, takePendingDraft, type AssistantProvider, type PendingApproval, type ChatMessage } from '../store/assistant-store';
 import { NoteBody } from '../components/DiagnosisNotes';
-import { linkBoardRefs, resolveRef, boardRefIndex, RefLink } from '../components/BoardRefLinks';
+import {
+  linkBoardRefs,
+  resolveRef,
+  boardRefIndex,
+  RefLink,
+  UnverifiedRefBadge,
+  auditBoardRefs,
+  isLikelyRefdes,
+} from '../components/BoardRefLinks';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { boardStore } from '../store/board-store';
 import { hasBackend, isElectron } from '../store/databank-store';
@@ -38,8 +46,9 @@ const SUGGESTIONS = [
 
 // ---- text rendering: short paragraphs, bullets, **bold**, `code`, chips ----
 
-/** Plain text with the board's part and net names as links. */
-const linked = (board: BoardData | null) => (text: string, key: string) => linkBoardRefs(text, board, key);
+/** Plain text with the board's part and net names as links (plus unverified refdes badges). */
+const linked = (board: BoardData | null) => (text: string, key: string) =>
+  linkBoardRefs(text, board, key, { flagUnverified: true });
 
 function Inline({ text, board }: { text: string; board: BoardData | null }) {
   const out: React.ReactNode[] = [];
@@ -53,10 +62,13 @@ function Inline({ text, board }: { text: string; board: BoardData | null }) {
     const tok = m[0];
     if (tok.startsWith('**')) out.push(<strong key={k++}><NoteBody body={tok.slice(2, -2)} board={board} renderText={rt} /></strong>);
     else {
-      // `U2` / `PP3V3_S5` in code style: a link when it is exactly a name.
+      // `U2` / `PP3V3_S5` in code style: a link when it is exactly a name, or amber badge if unverified refdes.
       const inner = tok.slice(1, -1);
-      const ref = board ? resolveRef(inner.trim(), boardRefIndex(board)) : null;
-      out.push(ref ? <RefLink key={k++} r={ref} code /> : <code key={k++}>{inner}</code>);
+      const trimmed = inner.trim();
+      const ref = board ? resolveRef(trimmed, boardRefIndex(board)) : null;
+      if (ref) out.push(<RefLink key={k++} r={ref} code />);
+      else if (board && isLikelyRefdes(trimmed)) out.push(<UnverifiedRefBadge key={k++} word={trimmed} board={board} code />);
+      else out.push(<code key={k++}>{inner}</code>);
     }
     cursor = m.index + tok.length;
   }
@@ -236,6 +248,32 @@ function Setup({ onDone }: { onDone: () => void }) {
 
 // ---- chat -------------------------------------------------------------------
 
+function RefAuditBar({ text, board }: { text: string; board: BoardData }) {
+  const t = useT();
+  const audit = useMemo(() => auditBoardRefs(text, board), [text, board]);
+  if (audit.verified.length === 0 && audit.unverified.length === 0) return null;
+  return (
+    <div className="asst-ref-audit" data-testid="asst-ref-audit">
+      {audit.verified.length > 0 && (
+        <span className="asst-ref-audit-ok">
+          {t('assistant.ref.auditVerified', '✓ {n} verified on board', { n: audit.verified.length })}
+        </span>
+      )}
+      {audit.unverified.length > 0 && (
+        <span
+          className="asst-ref-audit-warn"
+          title={audit.unverified.join(', ')}
+        >
+          {t('assistant.ref.auditUnverified', '⚠ {n} unverified: {list}', {
+            n: audit.unverified.length,
+            list: audit.unverified.slice(0, 4).join(', '),
+          })}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Message({ m, board }: { m: ChatMessage; board: BoardData | null }) {
   if (m.role === 'user') return <div className="asst-msg asst-user">{m.text}</div>;
   if (m.role === 'notice') return <div className="asst-msg asst-notice">{m.text}</div>;
@@ -252,6 +290,7 @@ function Message({ m, board }: { m: ChatMessage; board: BoardData | null }) {
         </div>
       )}
       {m.text && <RichText text={m.text} board={board} />}
+      {m.text && board && <RefAuditBar text={m.text} board={board} />}
     </div>
   );
 }

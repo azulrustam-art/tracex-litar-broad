@@ -200,6 +200,26 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "assistant.ref.auditUnverified": {
+    "state": "machine",
+    "src": "e927c0b9",
+    "date": "2026-12-25"
+  },
+  "assistant.ref.auditVerified": {
+    "state": "machine",
+    "src": "ba4a4309",
+    "date": "2026-12-25"
+  },
+  "assistant.ref.unverified": {
+    "state": "machine",
+    "src": "79594833",
+    "date": "2026-12-25"
+  },
+  "assistant.ref.unverifiedSuggest": {
+    "state": "machine",
+    "src": "2493ab6c",
+    "date": "2026-12-25"
+  },
   "assistant.send": {
     "state": "machine",
     "src": "9bc2575c",
@@ -4693,6 +4713,146 @@
     "at": "2026-12-03",
     "by": "manual:claude-fable-5.1"
   },
+  "microscope.device": {
+    "state": "machine",
+    "src": "ac26c51e",
+    "date": "2026-12-25"
+  },
+  "microscope.download": {
+    "state": "machine",
+    "src": "0c8309d1",
+    "date": "2026-12-25"
+  },
+  "microscope.emptyDesc": {
+    "state": "machine",
+    "src": "1e7525fe",
+    "date": "2026-12-25"
+  },
+  "microscope.emptyTitle": {
+    "state": "machine",
+    "src": "8efda8ae",
+    "date": "2026-12-25"
+  },
+  "microscope.error.open": {
+    "state": "machine",
+    "src": "c3b2d64a",
+    "date": "2026-12-25"
+  },
+  "microscope.error.unsupported": {
+    "state": "machine",
+    "src": "408e70b6",
+    "date": "2026-12-25"
+  },
+  "microscope.freeze": {
+    "state": "machine",
+    "src": "cf64e5cb",
+    "date": "2026-12-25"
+  },
+  "microscope.freezeShort": {
+    "state": "machine",
+    "src": "5a6b2d30",
+    "date": "2026-12-25"
+  },
+  "microscope.loadPhoto": {
+    "state": "machine",
+    "src": "3cb4000f",
+    "date": "2026-12-25"
+  },
+  "microscope.loadPhotoShort": {
+    "state": "machine",
+    "src": "d01d9003",
+    "date": "2026-12-25"
+  },
+  "microscope.loadedAlt": {
+    "state": "machine",
+    "src": "ff7efb74",
+    "date": "2026-12-25"
+  },
+  "microscope.mirrorH": {
+    "state": "machine",
+    "src": "3b5ec9be",
+    "date": "2026-12-25"
+  },
+  "microscope.mirrorV": {
+    "state": "machine",
+    "src": "80c1e17a",
+    "date": "2026-12-25"
+  },
+  "microscope.noDevice": {
+    "state": "machine",
+    "src": "47774aeb",
+    "date": "2026-12-25"
+  },
+  "microscope.refresh": {
+    "state": "machine",
+    "src": "1b8f28ff",
+    "date": "2026-12-25"
+  },
+  "microscope.reset": {
+    "state": "machine",
+    "src": "80d8db7a",
+    "date": "2026-12-25"
+  },
+  "microscope.resume": {
+    "state": "machine",
+    "src": "a92652bc",
+    "date": "2026-12-25"
+  },
+  "microscope.resumeShort": {
+    "state": "machine",
+    "src": "b3bd0b5a",
+    "date": "2026-12-25"
+  },
+  "microscope.reticle": {
+    "state": "machine",
+    "src": "fe0bb65d",
+    "date": "2026-12-25"
+  },
+  "microscope.rotate": {
+    "state": "machine",
+    "src": "eaa1ae65",
+    "date": "2026-12-25"
+  },
+  "microscope.saveShort": {
+    "state": "machine",
+    "src": "8bf95ea3",
+    "date": "2026-12-25"
+  },
+  "microscope.saveToLog": {
+    "state": "machine",
+    "src": "71651f98",
+    "date": "2026-12-25"
+  },
+  "microscope.start": {
+    "state": "machine",
+    "src": "952f3754",
+    "date": "2026-12-25"
+  },
+  "microscope.stop": {
+    "state": "machine",
+    "src": "9e253470",
+    "date": "2026-12-25"
+  },
+  "microscope.toast.limitReached": {
+    "state": "machine",
+    "src": "d7e561f6",
+    "date": "2026-12-25"
+  },
+  "microscope.toast.noFrame": {
+    "state": "machine",
+    "src": "b1f8dd51",
+    "date": "2026-12-25"
+  },
+  "microscope.toast.saved": {
+    "state": "machine",
+    "src": "49550196",
+    "date": "2026-12-25"
+  },
+  "microscope.zoom": {
+    "state": "machine",
+    "src": "36bcd5ba",
+    "date": "2026-12-25"
+  },
   "minimap.backTitle": {
     "state": "machine",
     "src": "1f512f93",
@@ -4956,6 +5116,11 @@
     "src": "652cbd2d",
     "at": "2026-11-29",
     "by": "manual:claude-fable-5.1-session"
+  },
+  "panel.microscope.title": {
+    "state": "machine",
+    "src": "c0e7f4f2",
+    "date": "2026-12-25"
   },
   "panel.pdfViewer.title": {
     "state": "machine",
@@ -5599,6 +5764,251 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "playbook.liquid.s1.desc": {
+    "state": "machine",
+    "src": "45c5c274",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.s1.title": {
+    "state": "machine",
+    "src": "9c18a5f2",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.s2.desc": {
+    "state": "machine",
+    "src": "2d17d5c8",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.s2.title": {
+    "state": "machine",
+    "src": "b64571d4",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.s3.desc": {
+    "state": "machine",
+    "src": "25f8650d",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.s3.title": {
+    "state": "machine",
+    "src": "aa329e9b",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.s4.desc": {
+    "state": "machine",
+    "src": "46111e5a",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.s4.title": {
+    "state": "machine",
+    "src": "90b66092",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.summary": {
+    "state": "machine",
+    "src": "f4fd1cc7",
+    "date": "2026-12-25"
+  },
+  "playbook.liquid.title": {
+    "state": "machine",
+    "src": "029fb7cf",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s1.desc": {
+    "state": "machine",
+    "src": "6e31725f",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s1.title": {
+    "state": "machine",
+    "src": "c498e0ff",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s2.desc": {
+    "state": "machine",
+    "src": "c5ef6d34",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s2.title": {
+    "state": "machine",
+    "src": "3ce00f71",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s3.desc": {
+    "state": "machine",
+    "src": "47df8951",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s3.title": {
+    "state": "machine",
+    "src": "1a1ca8a1",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s4.desc": {
+    "state": "machine",
+    "src": "e8f3a476",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.s4.title": {
+    "state": "machine",
+    "src": "4854f5d6",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.summary": {
+    "state": "machine",
+    "src": "2074a0a4",
+    "date": "2026-12-25"
+  },
+  "playbook.noCharge.title": {
+    "state": "machine",
+    "src": "0947b9a3",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s1.desc": {
+    "state": "machine",
+    "src": "0c77d2d7",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s1.title": {
+    "state": "machine",
+    "src": "15dcf08c",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s2.desc": {
+    "state": "machine",
+    "src": "95f39e0d",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s2.title": {
+    "state": "machine",
+    "src": "72be7cac",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s3.desc": {
+    "state": "machine",
+    "src": "1019a7a7",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s3.title": {
+    "state": "machine",
+    "src": "ec12ebfc",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s4.desc": {
+    "state": "machine",
+    "src": "aca5d482",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s4.title": {
+    "state": "machine",
+    "src": "eb00c944",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s5.desc": {
+    "state": "machine",
+    "src": "28d27664",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.s5.title": {
+    "state": "machine",
+    "src": "cc7d76da",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.summary": {
+    "state": "machine",
+    "src": "729a0570",
+    "date": "2026-12-25"
+  },
+  "playbook.noPower.title": {
+    "state": "machine",
+    "src": "1956c039",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s1.desc": {
+    "state": "machine",
+    "src": "76f01344",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s1.title": {
+    "state": "machine",
+    "src": "b5821e4c",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s2.desc": {
+    "state": "machine",
+    "src": "077104cf",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s2.title": {
+    "state": "machine",
+    "src": "1e7fa984",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s3.desc": {
+    "state": "machine",
+    "src": "4eedbefd",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s3.title": {
+    "state": "machine",
+    "src": "4715dc9c",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s4.desc": {
+    "state": "machine",
+    "src": "d78bfbcc",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.s4.title": {
+    "state": "machine",
+    "src": "0aad4d7f",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.summary": {
+    "state": "machine",
+    "src": "d0c349c5",
+    "date": "2026-12-25"
+  },
+  "playbook.pmic.title": {
+    "state": "machine",
+    "src": "20027c10",
+    "date": "2026-12-25"
+  },
+  "playbooks.activeCaseHint": {
+    "state": "machine",
+    "src": "766b6777",
+    "date": "2026-12-25"
+  },
+  "playbooks.fault": {
+    "state": "machine",
+    "src": "9d5daffa",
+    "date": "2026-12-25"
+  },
+  "playbooks.logReading": {
+    "state": "machine",
+    "src": "63dc2f34",
+    "date": "2026-12-25"
+  },
+  "playbooks.noCaseHint": {
+    "state": "machine",
+    "src": "fd9376cf",
+    "date": "2026-12-25"
+  },
+  "playbooks.pass": {
+    "state": "machine",
+    "src": "d7cd56f2",
+    "date": "2026-12-25"
+  },
+  "playbooks.saveReading": {
+    "state": "machine",
+    "src": "efc007a3",
+    "date": "2026-12-25"
+  },
+  "playbooks.toast.logged": {
+    "state": "machine",
+    "src": "bf72cd37",
+    "date": "2026-12-25"
+  },
   "quality.preset.balanced": {
     "state": "machine",
     "src": "03342dbb",
@@ -5934,6 +6344,246 @@
     "src": "00463c62",
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
+  },
+  "repairlog.addReading": {
+    "state": "machine",
+    "src": "61cc55aa",
+    "date": "2026-12-25"
+  },
+  "repairlog.closePreview": {
+    "state": "machine",
+    "src": "baa55035",
+    "date": "2026-12-25"
+  },
+  "repairlog.createFirst": {
+    "state": "machine",
+    "src": "82f1a550",
+    "date": "2026-12-25"
+  },
+  "repairlog.deleteCase": {
+    "state": "machine",
+    "src": "bac85eb7",
+    "date": "2026-12-25"
+  },
+  "repairlog.emptyText": {
+    "state": "machine",
+    "src": "bf477470",
+    "date": "2026-12-25"
+  },
+  "repairlog.exportJson": {
+    "state": "machine",
+    "src": "bc399052",
+    "date": "2026-12-25"
+  },
+  "repairlog.exportMd": {
+    "state": "machine",
+    "src": "85e066a2",
+    "date": "2026-12-25"
+  },
+  "repairlog.field.deviceModel": {
+    "state": "machine",
+    "src": "dc737f68",
+    "date": "2026-12-25"
+  },
+  "repairlog.field.jobRef": {
+    "state": "machine",
+    "src": "1aad83fb",
+    "date": "2026-12-25"
+  },
+  "repairlog.field.notes": {
+    "state": "machine",
+    "src": "2250c98b",
+    "date": "2026-12-25"
+  },
+  "repairlog.field.status": {
+    "state": "machine",
+    "src": "bae7d5be",
+    "date": "2026-12-25"
+  },
+  "repairlog.field.symptom": {
+    "state": "machine",
+    "src": "835bda93",
+    "date": "2026-12-25"
+  },
+  "repairlog.field.title": {
+    "state": "machine",
+    "src": "fe543c80",
+    "date": "2026-12-25"
+  },
+  "repairlog.fromSelection": {
+    "state": "machine",
+    "src": "2a60bede",
+    "date": "2026-12-25"
+  },
+  "repairlog.jumpToBoard": {
+    "state": "machine",
+    "src": "c523b241",
+    "date": "2026-12-25"
+  },
+  "repairlog.kind.current": {
+    "state": "machine",
+    "src": "4fc0e2bc",
+    "date": "2026-12-25"
+  },
+  "repairlog.kind.diode": {
+    "state": "machine",
+    "src": "b6d832a2",
+    "date": "2026-12-25"
+  },
+  "repairlog.kind.label": {
+    "state": "machine",
+    "src": "ada3045f",
+    "date": "2026-12-25"
+  },
+  "repairlog.kind.resistance": {
+    "state": "machine",
+    "src": "f01d41a6",
+    "date": "2026-12-25"
+  },
+  "repairlog.kind.voltage": {
+    "state": "machine",
+    "src": "6f3cf916",
+    "date": "2026-12-25"
+  },
+  "repairlog.measurements": {
+    "state": "machine",
+    "src": "737bc96a",
+    "date": "2026-12-25"
+  },
+  "repairlog.newCase": {
+    "state": "machine",
+    "src": "6403f2b7",
+    "date": "2026-12-25"
+  },
+  "repairlog.noCasesOption": {
+    "state": "machine",
+    "src": "eafd63e7",
+    "date": "2026-12-25"
+  },
+  "repairlog.noPhotos": {
+    "state": "machine",
+    "src": "4fd47dd9",
+    "date": "2026-12-25"
+  },
+  "repairlog.openMicroscope": {
+    "state": "machine",
+    "src": "c0e7f4f2",
+    "date": "2026-12-25"
+  },
+  "repairlog.photo.defaultCaption": {
+    "state": "machine",
+    "src": "4d91b4b2",
+    "date": "2026-12-25"
+  },
+  "repairlog.photos": {
+    "state": "machine",
+    "src": "c8b2e864",
+    "date": "2026-12-25"
+  },
+  "repairlog.placeholder.expected": {
+    "state": "machine",
+    "src": "7bede1e6",
+    "date": "2026-12-25"
+  },
+  "repairlog.placeholder.notes": {
+    "state": "machine",
+    "src": "7ff7c2ba",
+    "date": "2026-12-25"
+  },
+  "repairlog.placeholder.symptom": {
+    "state": "machine",
+    "src": "b485cfa5",
+    "date": "2026-12-25"
+  },
+  "repairlog.placeholder.target": {
+    "state": "machine",
+    "src": "55e5efd9",
+    "date": "2026-12-25"
+  },
+  "repairlog.placeholder.value": {
+    "state": "machine",
+    "src": "71a192e3",
+    "date": "2026-12-25"
+  },
+  "repairlog.removePhoto": {
+    "state": "machine",
+    "src": "c8f5eda8",
+    "date": "2026-12-25"
+  },
+  "repairlog.removeReading": {
+    "state": "machine",
+    "src": "0e1d0999",
+    "date": "2026-12-25"
+  },
+  "repairlog.selectCase": {
+    "state": "machine",
+    "src": "1332b4a3",
+    "date": "2026-12-25"
+  },
+  "repairlog.status.diagnosing": {
+    "state": "machine",
+    "src": "b653d425",
+    "date": "2026-12-25"
+  },
+  "repairlog.status.fixed": {
+    "state": "machine",
+    "src": "ab98f5b8",
+    "date": "2026-12-25"
+  },
+  "repairlog.status.unrepairable": {
+    "state": "machine",
+    "src": "79773e2f",
+    "date": "2026-12-25"
+  },
+  "repairlog.status.waitingParts": {
+    "state": "machine",
+    "src": "67849060",
+    "date": "2026-12-25"
+  },
+  "repairlog.toast.noSelection": {
+    "state": "machine",
+    "src": "fd252363",
+    "date": "2026-12-25"
+  },
+  "repairlog.toast.photoFailed": {
+    "state": "machine",
+    "src": "98c81848",
+    "date": "2026-12-25"
+  },
+  "repairlog.uploadPhoto": {
+    "state": "machine",
+    "src": "8bdf057f",
+    "date": "2026-12-25"
+  },
+  "repairlog.verdict.abnormal": {
+    "state": "machine",
+    "src": "218b3182",
+    "date": "2026-12-25"
+  },
+  "repairlog.verdict.info": {
+    "state": "machine",
+    "src": "4b631f69",
+    "date": "2026-12-25"
+  },
+  "repairlog.verdict.label": {
+    "state": "machine",
+    "src": "7f6e5a6e",
+    "date": "2026-12-25"
+  },
+  "repairlog.verdict.ok": {
+    "state": "machine",
+    "src": "9ce3bd42",
+    "date": "2026-12-25"
+  },
+  "repairlog.verdict.open": {
+    "state": "machine",
+    "src": "cf9b7706",
+    "date": "2026-12-25"
+  },
+  "repairlog.verdict.short": {
+    "state": "machine",
+    "src": "0fe7d82f",
+    "date": "2026-12-25"
   },
   "resize.banner.done": {
     "state": "machine",
@@ -15125,11 +15775,41 @@
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
   },
+  "tools.microscope.hint": {
+    "state": "machine",
+    "src": "606fc3b3",
+    "date": "2026-12-25"
+  },
+  "tools.microscope.title": {
+    "state": "machine",
+    "src": "31bd8349",
+    "date": "2026-12-25"
+  },
   "tools.opensPanel": {
     "state": "machine",
     "src": "d01074d0",
     "at": "2026-12-04",
     "by": "manual:claude-fable-5.1"
+  },
+  "tools.playbooks.hint": {
+    "state": "machine",
+    "src": "8866a88b",
+    "date": "2026-12-25"
+  },
+  "tools.playbooks.title": {
+    "state": "machine",
+    "src": "9c2f9be8",
+    "date": "2026-12-25"
+  },
+  "tools.repairlog.hint": {
+    "state": "machine",
+    "src": "d6e65eec",
+    "date": "2026-12-25"
+  },
+  "tools.repairlog.title": {
+    "state": "machine",
+    "src": "30622183",
+    "date": "2026-12-25"
   },
   "tools.resistor.bands": {
     "state": "machine",

@@ -15,6 +15,7 @@ let _api: DockviewApi | null = null;
 const STATIC_PANEL_TITLES: Record<string, MessageRef> = {
   worklist: /* i18n: tab title of the worklist panel */ msg('panel.worklist.title', 'Worklist'),
   databaseEditor: /* i18n: tab title of the board-database editor panel */ msg('panel.databaseEditor.title', 'Database Editor'),
+  microscope: /* i18n: tab title of the USB microscope camera panel */ msg('panel.microscope.title', 'Microscope'),
 };
 
 function retitleStaticPanels(api: DockviewApi, only?: IDockviewPanel): void {
@@ -458,3 +459,28 @@ export function ensureDatabaseEditorPanel(): void {
     log.ui.error('Failed to open Database Editor panel:', err);
   }
 }
+
+/** Open (or focus, if already open) the dockable USB microscope camera panel.
+ *  Docks beside the first open board/PDF panel in landscape (or below in portrait). */
+export function ensureMicroscopePanel(): void {
+  try {
+    const api = getDockviewApi();
+    if (!api) return;
+    const id = 'microscope-view';
+    const existing = api.getPanel(id);
+    if (existing) { existing.api.setActive(); return; }
+    const refPanel = api.panels.find(p => p.id.startsWith('board-') || p.id.startsWith('pdf-'));
+    const isLandscape = api.width >= api.height;
+    api.addPanel({
+      id,
+      component: 'microscope',
+      title: t(STATIC_PANEL_TITLES.microscope),
+      position: refPanel
+        ? { referencePanel: refPanel.id, direction: isLandscape ? 'right' : 'below' }
+        : undefined,
+    });
+  } catch (err) {
+    log.ui.error('Failed to open Microscope panel:', err);
+  }
+}
+

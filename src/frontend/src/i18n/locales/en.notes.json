@@ -208,6 +208,7 @@
   "minimap.noWorklist": "minimap header when no worklist is loaded; short",
   "minimap.worklistEmpty": "the loaded worklist has no rows; one short word beside the name",
   "panel.databaseEditor.title": "tab title of the board-database editor panel",
+  "panel.microscope.title": "tab title of the USB microscope camera panel",
   "panel.worklist.title": "minimap header when no worklist is loaded; short",
   "partType.crystal": "part type: quartz crystal / resonator",
   "partType.ic": "part type: integrated circuit (chip)",

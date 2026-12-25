@@ -9,7 +9,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-export type ToolId = 'resistor' | 'smd' | 'capacitor' | 'worklists' | 'partcompare';
+export type ToolId = 'resistor' | 'smd' | 'capacitor' | 'worklists' | 'partcompare' | 'repairlog' | 'playbooks';
 
 let _activeTool: ToolId | null = null;
 const _listeners = new Set<() => void>();

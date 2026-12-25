@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconPalette, IconChevronDown, IconCheck } from '@tabler/icons-react';
+import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconPalette, IconChevronDown, IconCheck, IconCamera } from '@tabler/icons-react';
 import { boardStore } from '../store/board-store';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useUpdateStore } from '../hooks/useUpdateStore';
@@ -26,6 +26,7 @@ import { setLibrarySearch } from '../panels/LibraryPanel';
 import { countInBoardTab, countInPdf, findInBoardTab, findInPdf } from '../store/cross-target-search';
 import { SearchScopeBadge, type SearchScope } from './SearchScopeBadge';
 import { isTwoWindowMode, toggleTwoWindowMode, onTwoWindowModeChange } from '../store/two-window-mode';
+import { ensureMicroscopePanel } from '../store/dockview-api';
 import { uiZoom } from '../store/ui-zoom';
 import { themeStore, themeDisplayName } from '../store/themes';
 import { BRAND_NAME, BRAND_SHORT, BRAND_SUBTITLE, UPSTREAM_NAME, UPSTREAM_URL } from '../brand';
@@ -824,6 +825,17 @@ export function Toolbar() {
           still has a side-inversion bug). Dead chrome trains users to ignore
           the toolbar — removed until the feature actually ships, at which
           point it belongs in an overflow menu. exportToBVR3 stays in parsers. */}
+
+      <button
+        type="button"
+        className="toolbar-btn toolbar-quiet"
+        data-testid="toolbar-microscope-btn"
+        onClick={ensureMicroscopePanel}
+        data-tooltip={t('panel.microscope.title', 'Microscope')}
+      >
+        <IconCamera size={16} stroke={1.75} />
+        <span>{t('panel.microscope.title', 'Microscope')}</span>
+      </button>
 
       <ThemeBadge />
       <InfoBadge />
