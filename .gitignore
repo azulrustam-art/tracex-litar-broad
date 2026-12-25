@@ -18,6 +18,7 @@ src/backend/boardripper-server
 
 # Docker build artifacts
 data/
+!src/frontend/src/data/
 
 # Local Docker Compose files and overrides
 compose.*.y*ml

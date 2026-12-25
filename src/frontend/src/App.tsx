@@ -25,6 +25,7 @@ import { PdfViewerPanel } from './panels/PdfViewerPanel';
 import { DatabaseEditorPanel } from './panels/DatabaseEditorPanel';
 import { WorklistPanel } from './panels/WorklistPanel';
 import { MicroscopePanel } from './panels/MicroscopePanel';
+import { TraceXWorkspace } from './components/TraceXWorkspace.jsx';
 import { BoardTab } from './components/BoardTab';
 import { PdfTab } from './components/PdfTab';
 import { HomeBackdrop } from './components/home/HomeBackdrop';
@@ -36,6 +37,7 @@ import { FZKeyDialog } from './components/FZKeyDialog';
 import { WelcomeSetup } from './components/WelcomeSetup';
 import { FirstRunSetup } from './components/FirstRunSetup';
 import { SessionRestorePrompt } from './components/SessionRestorePrompt';
+import { CommunityAccountModal } from './components/CommunityAccountModal';
 import { setDockviewApi, ensureBoardPanel, boardPanelId, isRedockingPdf } from './store/dockview-api';
 import { boardStore } from './store/board-store';
 import { pdfStore } from './store/pdf-store';
@@ -50,6 +52,7 @@ import { getAllExtensions, getFileExtension } from './parsers';
 import { themeStore } from './store/themes';
 import { updateStore } from './store/update-store';
 import { databankStore, captureDroppedFolder } from './store/databank-store';
+import { communityAuthStore } from './store/community-auth-store';
 
 const subscribeBoard = (cb: () => void) => boardStore.subscribe(cb);
 const getToasts = () => boardStore.toasts;
@@ -81,6 +84,11 @@ const components: Record<string, React.FC<IDockviewPanelProps>> = {
   microscope: () => (
     <PanelErrorBoundary label={msg('panel.microscope.title', 'Microscope')}>
       <MicroscopePanel />
+    </PanelErrorBoundary>
+  ),
+  panicWorkspace: (props) => (
+    <PanelErrorBoundary label={msg('panel.panicWorkspace.title', 'Panic Full & Faulty Notes')}>
+      <TraceXWorkspace initialPartQueryOpen={Boolean((props.params as { openPartQuery?: boolean } | undefined)?.openPartQuery)} />
     </PanelErrorBoundary>
   ),
 };
@@ -183,6 +191,8 @@ function App() {
   useEffect(() => {
     void openDeepLink(window.location.search);
   }, []);
+
+  useEffect(() => communityAuthStore.startPeriodicVerification(), []);
 
   // One-time post-update notice: Text fast mode was force-enabled by the
   // graduation migration on a pre-existing install — tell the user what
@@ -509,6 +519,7 @@ function App() {
       <WelcomeSetup />
       <FirstRunSetup />
       <SessionRestorePrompt />
+      <CommunityAccountModal />
     </div>
   );
 }

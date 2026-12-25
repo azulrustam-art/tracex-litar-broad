@@ -1,0 +1,434 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-25T00:00:00Z",
+  "categories": [
+    { "id": "thermal", "label": "Thermal / Sensor", "color": "#f59e0b" },
+    { "id": "power", "label": "Power / Charging", "color": "#ef4444" },
+    { "id": "i2c", "label": "I2C / USB-C", "color": "#14b8d4" },
+    { "id": "storage", "label": "NAND / Storage", "color": "#8b5cf6" },
+    { "id": "soc", "label": "SoC / AOP / RF", "color": "#22c55e" }
+  ],
+  "notes": [
+    {
+      "id": "fn-seed-thermal-01",
+      "title": "ThermalMonit Missing Sensor (mic1 / Prs0 / TG0B / TG0V)",
+      "category": "thermal",
+      "boardModels": ["820-02020", "820-02443", "820-01978"],
+      "deviceModels": ["MacBook Pro M1", "iPhone 13 Series", "iPhone 12 Series"],
+      "panicKeywords": ["ThermalMonit", "Missing sensor", "mic1", "Prs0", "TG0B", "TG0V"],
+      "refDes": ["U5870", "U5800", "Q5810", "J4200", "J3900"],
+      "symptom": "Periodic 180-second reboot with panicString referencing ThermalMonit or missing sensor tokens (mic1, Prs0, TG0B, TG0V).",
+      "measurementGuide": "Inspect sensor FPC connectors for liquid oxidation first. Check diode mode on I2C pull-up lines (expected 0.42–0.58 V) and verify 1.8 V / 3.3 V sensor supply rails.",
+      "severity": "high",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02020:U5870",
+          "refDes": "U5870",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "Thermal Sensor Hub",
+          "layer": "TOP",
+          "x": 280,
+          "y": 195,
+          "notes": "Primary SMBus/I2C sensor bridge; check pin diode balance."
+        },
+        {
+          "componentId": "820-02020:U5800",
+          "refDes": "U5800",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "Board Thermal Monitor",
+          "layer": "BOTTOM",
+          "x": 335,
+          "y": 240,
+          "notes": "Often drops TG0B/TG0V telemetry after liquid exposure."
+        },
+        {
+          "componentId": "820-02020:Q5810",
+          "refDes": "Q5810",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "Thermal Diode Transistor",
+          "layer": "TOP",
+          "x": 410,
+          "y": 210,
+          "notes": "Confirm base-emitter junction is not open or shorted."
+        },
+        {
+          "componentId": "820-02443:J4200",
+          "refDes": "J4200",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "Charging Flex / mic1 / Prs0 Connector",
+          "layer": "TOP",
+          "x": 620,
+          "y": 420,
+          "notes": "Test with known-good charging port flex to rule out mic1/Prs0."
+        },
+        {
+          "componentId": "820-01978:J3900",
+          "refDes": "J3900",
+          "boardId": "board-820-01978",
+          "boardModel": "820-01978",
+          "role": "Lower Sensor FPC Connector",
+          "layer": "TOP",
+          "x": 585,
+          "y": 430,
+          "notes": "Check corner ground and I2C sensor pins for cracked solder."
+        }
+      ]
+    },
+    {
+      "id": "fn-seed-usbc-u3100",
+      "title": "USB-C Primary Port Controller I2C0 Fault (U3100 / CD3217)",
+      "category": "i2c",
+      "boardModels": ["820-02020"],
+      "deviceModels": ["MacBook Pro M1"],
+      "panicKeywords": ["CD3217", "I2C0", "PP3V3_G3H", "USB-C", "ACE2"],
+      "refDes": ["U3100", "R3102", "C3108"],
+      "symptom": "No 20 V PD negotiation, stuck at 5 V 0.02 A, or panic mentioning I2C0 timeout on primary USB-C controller U3100.",
+      "measurementGuide": "Verify PP3V3_G3H and PP1V5_UPC0_LDO_CORE on decoupling capacitors around U3100. Compare diode readings across CC1/CC2 and I2C0 SCL/SDA lines.",
+      "severity": "high",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02020:U3100",
+          "refDes": "U3100",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "Primary USB-C PD Controller (CD3217)",
+          "layer": "TOP",
+          "x": 165,
+          "y": 310,
+          "notes": "Inspect for pinhole burn marks near CC pins."
+        },
+        {
+          "componentId": "820-02020:R3102",
+          "refDes": "R3102",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "I2C0 Pull-Up Resistor",
+          "layer": "TOP",
+          "x": 212,
+          "y": 292,
+          "notes": "Verify nominal resistance and rail voltage on pull-up side."
+        },
+        {
+          "componentId": "820-02020:C3108",
+          "refDes": "C3108",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "PP3V3_G3H Decoupling Cap",
+          "layer": "BOTTOM",
+          "x": 178,
+          "y": 342,
+          "notes": "Check for low-resistance short to GND."
+        }
+      ]
+    },
+    {
+      "id": "fn-seed-usbc-u3100a",
+      "title": "USB-C Secondary Port Controller Fault (U3100A)",
+      "category": "i2c",
+      "boardModels": ["820-02020"],
+      "deviceModels": ["MacBook Pro M1"],
+      "panicKeywords": ["PP20V_USBC_XB_VBUS", "CD3217B", "USBC_XB"],
+      "refDes": ["U3100A", "C3118"],
+      "symptom": "Second Type-C port dead or pulsing while primary port works; fault log names U3100A or PP20V_USBC_XB_VBUS.",
+      "measurementGuide": "Check secondary VBUS TVS/ESD area and PP1V5 LDO on C3118 before replacing U3100A.",
+      "severity": "medium",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02020:U3100A",
+          "refDes": "U3100A",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "Secondary USB-C Port Controller",
+          "layer": "TOP",
+          "x": 165,
+          "y": 465,
+          "notes": "Distinct from primary U3100; verify XB port CC rails."
+        },
+        {
+          "componentId": "820-02020:C3118",
+          "refDes": "C3118",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "Secondary LDO Filter Cap",
+          "layer": "BOTTOM",
+          "x": 195,
+          "y": 488,
+          "notes": "Confirm clean 1.5 V output without ripple."
+        }
+      ]
+    },
+    {
+      "id": "fn-seed-charging-hydra",
+      "title": "Charging / Hydra / Tigris VBUS Fault",
+      "category": "power",
+      "boardModels": ["820-02443", "820-01978"],
+      "deviceModels": ["iPhone 13 Series", "iPhone 12 Series"],
+      "panicKeywords": ["Hydra", "Tigris", "VBUS", "U6300", "charge-ic"],
+      "refDes": ["U6300", "L6301"],
+      "symptom": "No charge draw, fake charging icon, or boot loop when cable is attached; panic mentions Hydra/Tigris or VBUS fault.",
+      "measurementGuide": "Run diode sweep on VBUS and ACC1/ACC2. Check charger buck inductor L6301 and Hydra power rail caps for dead shorts.",
+      "severity": "high",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02443:U6300",
+          "refDes": "U6300",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "USB / Hydra Charging Controller",
+          "layer": "TOP",
+          "x": 460,
+          "y": 380,
+          "notes": "Common failure after non-certified car charger surge."
+        },
+        {
+          "componentId": "820-02443:L6301",
+          "refDes": "L6301",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "Charger Switching Inductor",
+          "layer": "TOP",
+          "x": 502,
+          "y": 365,
+          "notes": "Measure diode on both sides; compare with VDD_MAIN."
+        },
+        {
+          "componentId": "820-01978:U6300",
+          "refDes": "U6300",
+          "boardId": "board-820-01978",
+          "boardModel": "820-01978",
+          "role": "USB / Hydra IC",
+          "layer": "BOTTOM",
+          "x": 445,
+          "y": 370,
+          "notes": "Inspect nearby bypass capacitors before reballing."
+        }
+      ]
+    },
+    {
+      "id": "fn-seed-aop-panic",
+      "title": "AOP PANIC / Proximity / Flood Illuminator Fault",
+      "category": "soc",
+      "boardModels": ["820-02443", "820-01978"],
+      "deviceModels": ["iPhone 13 Series", "iPhone 12 Series"],
+      "panicKeywords": ["AOP PANIC", "AOP", "Pearl", "FaceID", "prox"],
+      "refDes": ["J4500", "U4510"],
+      "symptom": "Instant reboot right after logo or during lock/unlock with AOP PANIC referencing Pearl, FaceID, or proximity sensor bus.",
+      "measurementGuide": "Boot with front sensor flex unplugged to isolate board vs flex. Measure I2C_AOP diode values on J4500 and verify U4510 bias rail.",
+      "severity": "high",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02443:J4500",
+          "refDes": "J4500",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "Front Sensor / Proximity FPC",
+          "layer": "TOP",
+          "x": 285,
+          "y": 140,
+          "notes": "Look for green corrosion along upper edge pins."
+        },
+        {
+          "componentId": "820-02443:U4510",
+          "refDes": "U4510",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "AOP Sensor Load Switch",
+          "layer": "BOTTOM",
+          "x": 318,
+          "y": 168,
+          "notes": "Check enable line and shorted output cap."
+        },
+        {
+          "componentId": "820-01978:J4500",
+          "refDes": "J4500",
+          "boardId": "board-820-01978",
+          "boardModel": "820-01978",
+          "role": "Front Camera / Pearl Connector",
+          "layer": "TOP",
+          "x": 270,
+          "y": 135,
+          "notes": "Verify I2C diode symmetry against reference board."
+        }
+      ]
+    },
+    {
+      "id": "fn-seed-watchdog-pmic",
+      "title": "Userspace Watchdog / PMIC Rail Collapse",
+      "category": "power",
+      "boardModels": ["820-02443"],
+      "deviceModels": ["iPhone 13 Series"],
+      "panicKeywords": ["watchdogd", "backboardd", "SpringBoard", "userspace watchdog", "PMIC"],
+      "refDes": ["U2700", "Q2701", "U2710"],
+      "symptom": "SpringBoard freezes followed by watchdogd / backboardd userspace watchdog timeout reset.",
+      "measurementGuide": "Check always-on LDO rails and CPU/GPU buck outputs around U2700 under load. Inspect interposer sandwich solder pads if drop-damaged.",
+      "severity": "critical",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02443:U2700",
+          "refDes": "U2700",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "Main PMIC",
+          "layer": "TOP",
+          "x": 420,
+          "y": 240,
+          "notes": "Inspect surrounding buck capacitors for intermittent cracks."
+        },
+        {
+          "componentId": "820-02443:Q2701",
+          "refDes": "Q2701",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "Main Power Switch MOSFET",
+          "layer": "BOTTOM",
+          "x": 470,
+          "y": 215,
+          "notes": "Verify gate drive stability during boot surge."
+        },
+        {
+          "componentId": "820-02443:U2710",
+          "refDes": "U2710",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "Secondary Rail Regulator",
+          "layer": "TOP",
+          "x": 510,
+          "y": 268,
+          "notes": "Confirm power-good stays steady at 1.8 V."
+        }
+      ]
+    },
+    {
+      "id": "fn-seed-nand-storage",
+      "title": "NAND / ANS2 / NVMe Storage Bus Fault",
+      "category": "storage",
+      "boardModels": ["820-02020", "820-02443"],
+      "deviceModels": ["MacBook Pro M1", "iPhone 13 Series"],
+      "panicKeywords": ["ANS2", "NVMe", "NAND", "storage", "apfs"],
+      "refDes": ["U2600", "C2604"],
+      "symptom": "Boot loop into recovery or panic referencing ANS2, NVMe controller timeout, or unreadable NAND metadata.",
+      "measurementGuide": "Verify PP2V5_NAND, PP1V8_NAND, and PP0V9_NAND rails before attempting reball or restore. Avoid forcing DFU erase before checking rails.",
+      "severity": "critical",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02020:U2600",
+          "refDes": "U2600",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "NAND Flash Module",
+          "layer": "TOP",
+          "x": 640,
+          "y": 280,
+          "notes": "Check 2.5 V / 1.8 V / 0.9 V supply rails first."
+        },
+        {
+          "componentId": "820-02020:C2604",
+          "refDes": "C2604",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "PP2V5_NAND Filter Capacitor",
+          "layer": "BOTTOM",
+          "x": 672,
+          "y": 304,
+          "notes": "Frequent culprit when PP2V5_NAND is shorted to GND."
+        },
+        {
+          "componentId": "820-02443:U2600",
+          "refDes": "U2600",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "NVMe NAND Package",
+          "layer": "TOP",
+          "x": 655,
+          "y": 265,
+          "notes": "Verify PCIe/SPMI lines and supply caps."
+        }
+      ]
+    },
+    {
+      "id": "fn-seed-baseband-rf",
+      "title": "Baseband / CommCenter / RF PMU Reset",
+      "category": "soc",
+      "boardModels": ["820-02443", "820-01978"],
+      "deviceModels": ["iPhone 13 Series", "iPhone 12 Series"],
+      "panicKeywords": ["Baseband", "CommCenter", "PMU_BB", "Mav20", "radio"],
+      "refDes": ["U_BBPMU"],
+      "symptom": "No service / Searching followed by Baseband or CommCenter kernel panic reset.",
+      "measurementGuide": "Check RF sandwich interposer pads, BB_PMU standby voltage, and RFFE I2C diode readings between upper and lower logic boards.",
+      "severity": "medium",
+      "source": "SEED",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02443:U_BBPMU",
+          "refDes": "U_BBPMU",
+          "boardId": "board-820-02443",
+          "boardModel": "820-02443",
+          "role": "Baseband Power Management IC",
+          "layer": "BOTTOM",
+          "x": 540,
+          "y": 170,
+          "notes": "Test output rails during modem enumeration."
+        },
+        {
+          "componentId": "820-01978:U_BBPMU",
+          "refDes": "U_BBPMU",
+          "boardId": "board-820-01978",
+          "boardModel": "820-01978",
+          "role": "RF / Baseband PMU",
+          "layer": "BOTTOM",
+          "x": 520,
+          "y": 165,
+          "notes": "Confirm no short on PP1V0_SMPS and RFFE bus."
+        }
+      ]
+    },
+    {
+      "id": "fn-local-sample-01",
+      "title": "Nota Kedai: Pintas PPBUS_G3H Selepas Lonjakan (820-02020)",
+      "category": "power",
+      "boardModels": ["820-02020"],
+      "deviceModels": ["MacBook Pro M1"],
+      "panicKeywords": ["PPBUS_G3H", "G3H", "dead-short"],
+      "refDes": ["C7050", "Q7030"],
+      "symptom": "Arus meja kerja melonjak > 2 A tanpa paparan; nota tempatan kedai untuk semakan pantas sebelum suntikan voltan.",
+      "measurementGuide": "Ukur mod diod pada C7050 (sepatutnya ~0.42 V). Jika < 0.010 V, asingkan MOSFET Q7030 sebelum penggantian.",
+      "severity": "high",
+      "source": "LOCAL",
+      "suspectedComponents": [
+        {
+          "componentId": "820-02020:C7050",
+          "refDes": "C7050",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "PPBUS_G3H Bulk Filter Cap",
+          "layer": "TOP",
+          "x": 760,
+          "y": 440,
+          "notes": "Sering retak/pintas dalam kes jatuh atau lonjakan cas."
+        },
+        {
+          "componentId": "820-02020:Q7030",
+          "refDes": "Q7030",
+          "boardId": "board-820-02020",
+          "boardModel": "820-02020",
+          "role": "Charger High-Side MOSFET",
+          "layer": "TOP",
+          "x": 815,
+          "y": 415,
+          "notes": "Semak pintas drain-to-source sebelum menghidupkan papan."
+        }
+      ]
+    }
+  ]
+}

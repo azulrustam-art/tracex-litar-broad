@@ -16,6 +16,7 @@ const STATIC_PANEL_TITLES: Record<string, MessageRef> = {
   worklist: /* i18n: tab title of the worklist panel */ msg('panel.worklist.title', 'Worklist'),
   databaseEditor: /* i18n: tab title of the board-database editor panel */ msg('panel.databaseEditor.title', 'Database Editor'),
   microscope: /* i18n: tab title of the USB microscope camera panel */ msg('panel.microscope.title', 'Microscope'),
+  panicWorkspace: /* i18n: tab title of the Panic Full and Faulty Notes workspace */ msg('panel.panicWorkspace.title', 'Panic Full & Faulty Notes'),
 };
 
 function retitleStaticPanels(api: DockviewApi, only?: IDockviewPanel): void {
@@ -483,4 +484,30 @@ export function ensureMicroscopePanel(): void {
     log.ui.error('Failed to open Microscope panel:', err);
   }
 }
+
+/** Open (or focus, if already open) the isolated Panic Full / Faulty Notes / Part Query workspace. */
+export function ensurePanicWorkspacePanel(opts?: { openPartQuery?: boolean }): void {
+  try {
+    const api = getDockviewApi();
+    if (!api) return;
+    const id = 'panic-workspace';
+    const existing = api.getPanel(id);
+    if (existing) {
+      existing.api.setActive();
+      if (opts?.openPartQuery) {
+        window.dispatchEvent(new CustomEvent('tracex-open-part-query', { detail: { query: '' } }));
+      }
+      return;
+    }
+    api.addPanel({
+      id,
+      component: 'panicWorkspace',
+      title: t(STATIC_PANEL_TITLES.panicWorkspace),
+      params: opts?.openPartQuery ? { openPartQuery: true } : undefined,
+    });
+  } catch (err) {
+    log.ui.error('Failed to open Panic Workspace panel:', err);
+  }
+}
+
 

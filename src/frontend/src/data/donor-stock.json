@@ -1,0 +1,84 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-25T00:00:00Z",
+  "items": [
+    {
+      "id": "ds-seed-cd3217-new",
+      "partNumber": "CD3217B12",
+      "refDes": "U3100",
+      "boardModel": "820-02020",
+      "category": "IC",
+      "package": "BGA-96",
+      "condition": "new",
+      "qty": 4,
+      "location": "Tray A-02",
+      "notes": "USB-C PD controller (Port A/B). Verify ball pattern & ACE firmware revision.",
+      "source": "SEED"
+    },
+    {
+      "id": "ds-seed-cd3217-donor",
+      "partNumber": "CD3217B12-XB",
+      "refDes": "U3100A",
+      "boardModel": "820-02020",
+      "category": "IC",
+      "package": "BGA-96",
+      "condition": "donor_board",
+      "qty": 2,
+      "location": "Donor Box M1-3",
+      "notes": "Pulled from liquid-damaged MacBook Pro M1 donor board (check diode before install).",
+      "source": "SEED"
+    },
+    {
+      "id": "ds-seed-hydra-13",
+      "partNumber": "HYDRA-CBTL1614",
+      "refDes": "U6300",
+      "boardModel": "820-02443",
+      "category": "IC",
+      "package": "BGA-36",
+      "condition": "new",
+      "qty": 6,
+      "location": "Tray B-05",
+      "notes": "Hydra USB charging IC for 12/13 series; check reflow profile.",
+      "source": "SEED"
+    },
+    {
+      "id": "ds-seed-tmp411",
+      "partNumber": "TMP411-REF",
+      "refDes": "U5870",
+      "boardModel": "820-02020",
+      "category": "Sensor",
+      "package": "DFN-8",
+      "condition": "pulled",
+      "qty": 3,
+      "location": "Reel S-01",
+      "notes": "Tested good thermal sensor hub pulled from working donor.",
+      "source": "SEED"
+    },
+    {
+      "id": "ds-seed-cap-0402",
+      "partNumber": "CAP-10UF-0402",
+      "refDes": "C3108",
+      "boardModel": "820-02020",
+      "category": "Capacitor",
+      "package": "0402",
+      "condition": "new",
+      "qty": 50,
+      "location": "Bin C-0402",
+      "notes": "10 µF 6.3 V X5R 0402 decoupling cap — confirm voltage rating for higher-voltage buses.",
+      "source": "SEED"
+    },
+    {
+      "id": "ds-seed-mosfet-hs",
+      "partNumber": "MOSFET-HS-30V",
+      "refDes": "Q7030",
+      "boardModel": "820-02020",
+      "category": "MOSFET",
+      "package": "PQFN-8",
+      "condition": "donor_board",
+      "qty": 2,
+      "location": "Donor Box M1-1",
+      "notes": "30 V N-channel buck high-side MOSFET on donor 820-02020.",
+      "source": "SEED"
+    }
+  ]
+}

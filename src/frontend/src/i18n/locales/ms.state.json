@@ -134,6 +134,11 @@
     "src": "6a3043a2",
     "date": "2026-12-22"
   },
+  "assistant.image.remove": {
+    "state": "vetted",
+    "src": "5f94b03c",
+    "date": "2026-12-25"
+  },
   "assistant.loading": {
     "state": "vetted",
     "src": "33ce4174",
@@ -538,6 +543,266 @@
     "state": "vetted",
     "src": "bbfa773e",
     "date": "2026-12-22"
+  },
+  "community.actions.logout": {
+    "state": "vetted",
+    "src": "3a36c818",
+    "date": "2026-12-25"
+  },
+  "community.actions.verify": {
+    "state": "vetted",
+    "src": "dbf64135",
+    "date": "2026-12-25"
+  },
+  "community.badge.active": {
+    "state": "vetted",
+    "src": "a733b809",
+    "date": "2026-12-25"
+  },
+  "community.badge.label": {
+    "state": "vetted",
+    "src": "85dfa32c",
+    "date": "2026-12-25"
+  },
+  "community.badge.tooltip": {
+    "state": "vetted",
+    "src": "745b1bb4",
+    "date": "2026-12-25"
+  },
+  "community.config.clientId": {
+    "state": "vetted",
+    "src": "e0186670",
+    "date": "2026-12-25"
+  },
+  "community.config.heading": {
+    "state": "vetted",
+    "src": "92c4a9c0",
+    "date": "2026-12-25"
+  },
+  "community.config.save": {
+    "state": "vetted",
+    "src": "913aba9f",
+    "date": "2026-12-25"
+  },
+  "community.config.saved": {
+    "state": "vetted",
+    "src": "c0ae8f6e",
+    "date": "2026-12-25"
+  },
+  "community.config.workerUrl": {
+    "state": "vetted",
+    "src": "f816806e",
+    "date": "2026-12-25"
+  },
+  "community.coupon.activeLabel": {
+    "state": "vetted",
+    "src": "64cda576",
+    "date": "2026-12-25"
+  },
+  "community.coupon.devicesLabel": {
+    "state": "vetted",
+    "src": "df485c87",
+    "date": "2026-12-25"
+  },
+  "community.coupon.expiresLabel": {
+    "state": "vetted",
+    "src": "c8214d35",
+    "date": "2026-12-25"
+  },
+  "community.coupon.none": {
+    "state": "vetted",
+    "src": "59b5ff20",
+    "date": "2026-12-25"
+  },
+  "community.coupon.tierLabel": {
+    "state": "vetted",
+    "src": "5bd44ebe",
+    "date": "2026-12-25"
+  },
+  "community.device.label": {
+    "state": "vetted",
+    "src": "7c9f0f8d",
+    "date": "2026-12-25"
+  },
+  "community.device.lastVerified": {
+    "state": "vetted",
+    "src": "3f0b1a40",
+    "date": "2026-12-25"
+  },
+  "community.error.alreadyRedeemed": {
+    "state": "vetted",
+    "src": "7429cbff",
+    "date": "2026-12-25"
+  },
+  "community.error.couponExpired": {
+    "state": "vetted",
+    "src": "2f3a87ec",
+    "date": "2026-12-25"
+  },
+  "community.error.couponNotFound": {
+    "state": "vetted",
+    "src": "49dde544",
+    "date": "2026-12-25"
+  },
+  "community.error.couponRequired": {
+    "state": "vetted",
+    "src": "e0c84c2a",
+    "date": "2026-12-25"
+  },
+  "community.error.couponRevoked": {
+    "state": "vetted",
+    "src": "6f86a381",
+    "date": "2026-12-25"
+  },
+  "community.error.deviceMismatch": {
+    "state": "vetted",
+    "src": "ed1160e4",
+    "date": "2026-12-25"
+  },
+  "community.error.generic": {
+    "state": "vetted",
+    "src": "b99443f8",
+    "date": "2026-12-25"
+  },
+  "community.error.googleTokenInvalid": {
+    "state": "vetted",
+    "src": "84929d80",
+    "date": "2026-12-25"
+  },
+  "community.error.googleTokenRequired": {
+    "state": "vetted",
+    "src": "04a1fe1a",
+    "date": "2026-12-25"
+  },
+  "community.error.maxDevices": {
+    "state": "vetted",
+    "src": "7d6682f3",
+    "date": "2026-12-25"
+  },
+  "community.error.network": {
+    "state": "vetted",
+    "src": "d79be3f4",
+    "date": "2026-12-25"
+  },
+  "community.error.sessionExpired": {
+    "state": "vetted",
+    "src": "ca19b40e",
+    "date": "2026-12-25"
+  },
+  "community.error.workerMissing": {
+    "state": "vetted",
+    "src": "716171a2",
+    "date": "2026-12-25"
+  },
+  "community.footer.isolated": {
+    "state": "vetted",
+    "src": "e6bf2e3d",
+    "date": "2026-12-25"
+  },
+  "community.modal.close": {
+    "state": "vetted",
+    "src": "bbfa773e",
+    "date": "2026-12-25"
+  },
+  "community.modal.title": {
+    "state": "vetted",
+    "src": "b907bdcb",
+    "date": "2026-12-25"
+  },
+  "community.notice.offlineGrace": {
+    "state": "vetted",
+    "src": "7a86db50",
+    "date": "2026-12-25"
+  },
+  "community.notice.redeemed": {
+    "state": "vetted",
+    "src": "8ad04a2c",
+    "date": "2026-12-25"
+  },
+  "community.notice.verified": {
+    "state": "vetted",
+    "src": "1b88edb1",
+    "date": "2026-12-25"
+  },
+  "community.redeem.button": {
+    "state": "vetted",
+    "src": "92ef0832",
+    "date": "2026-12-25"
+  },
+  "community.redeem.heading": {
+    "state": "vetted",
+    "src": "dd5fe6da",
+    "date": "2026-12-25"
+  },
+  "community.redeem.signinFirst": {
+    "state": "vetted",
+    "src": "2ea16406",
+    "date": "2026-12-25"
+  },
+  "community.signin.button": {
+    "state": "vetted",
+    "src": "4a0b7281",
+    "date": "2026-12-25"
+  },
+  "community.signin.desc": {
+    "state": "vetted",
+    "src": "869cf2ee",
+    "date": "2026-12-25"
+  },
+  "community.signin.gisUnavailable": {
+    "state": "vetted",
+    "src": "423f80e4",
+    "date": "2026-12-25"
+  },
+  "community.signin.heading": {
+    "state": "vetted",
+    "src": "4a0b7281",
+    "date": "2026-12-25"
+  },
+  "community.signin.hideManual": {
+    "state": "vetted",
+    "src": "51660e85",
+    "date": "2026-12-25"
+  },
+  "community.signin.showManual": {
+    "state": "vetted",
+    "src": "e61eb7ca",
+    "date": "2026-12-25"
+  },
+  "community.signin.tokenPlaceholder": {
+    "state": "vetted",
+    "src": "ae9abf1b",
+    "date": "2026-12-25"
+  },
+  "community.signin.tokenSubmit": {
+    "state": "vetted",
+    "src": "71a991c9",
+    "date": "2026-12-25"
+  },
+  "community.status.active": {
+    "state": "vetted",
+    "src": "a733b809",
+    "date": "2026-12-25"
+  },
+  "community.status.expired": {
+    "state": "vetted",
+    "src": "a689a999",
+    "date": "2026-12-25"
+  },
+  "community.status.none": {
+    "state": "vetted",
+    "src": "c1a5f974",
+    "date": "2026-12-25"
+  },
+  "community.status.offlineGrace": {
+    "state": "vetted",
+    "src": "745cea04",
+    "date": "2026-12-25"
+  },
+  "community.status.revoked": {
+    "state": "vetted",
+    "src": "85f17ac0",
+    "date": "2026-12-25"
   },
   "compare.reason.samePrefix": {
     "state": "vetted",
@@ -968,6 +1233,116 @@
     "state": "vetted",
     "src": "33653665",
     "date": "2026-12-22"
+  },
+  "donor.addBtn": {
+    "state": "vetted",
+    "src": "61cc55aa",
+    "date": "2026-12-25"
+  },
+  "donor.compatTitle": {
+    "state": "vetted",
+    "src": "7e299fca",
+    "date": "2026-12-25"
+  },
+  "donor.cond.donor": {
+    "state": "vetted",
+    "src": "500c573f",
+    "date": "2026-12-25"
+  },
+  "donor.cond.new": {
+    "state": "vetted",
+    "src": "6403f2b7",
+    "date": "2026-12-25"
+  },
+  "donor.cond.pulled": {
+    "state": "vetted",
+    "src": "84ad76bb",
+    "date": "2026-12-25"
+  },
+  "donor.deleteBtn": {
+    "state": "vetted",
+    "src": "76ecba1f",
+    "date": "2026-12-25"
+  },
+  "donor.field.category": {
+    "state": "vetted",
+    "src": "c32707d1",
+    "date": "2026-12-25"
+  },
+  "donor.field.condition": {
+    "state": "vetted",
+    "src": "2f497932",
+    "date": "2026-12-25"
+  },
+  "donor.field.location": {
+    "state": "vetted",
+    "src": "0559e566",
+    "date": "2026-12-25"
+  },
+  "donor.field.package": {
+    "state": "vetted",
+    "src": "88097d84",
+    "date": "2026-12-25"
+  },
+  "donor.field.partNumber": {
+    "state": "vetted",
+    "src": "4bb95f54",
+    "date": "2026-12-25"
+  },
+  "donor.field.qty": {
+    "state": "vetted",
+    "src": "1e5ff9e5",
+    "date": "2026-12-25"
+  },
+  "donor.field.refDes": {
+    "state": "vetted",
+    "src": "70e2b04f",
+    "date": "2026-12-25"
+  },
+  "donor.noCompat": {
+    "state": "vetted",
+    "src": "35f57c8c",
+    "date": "2026-12-25"
+  },
+  "donor.safety.pkgMismatch": {
+    "state": "vetted",
+    "src": "f87ddaec",
+    "date": "2026-12-25"
+  },
+  "donor.safety.safe": {
+    "state": "vetted",
+    "src": "9525ae17",
+    "date": "2026-12-25"
+  },
+  "donor.safety.verify": {
+    "state": "vetted",
+    "src": "7fc32024",
+    "date": "2026-12-25"
+  },
+  "donor.saveBtn": {
+    "state": "vetted",
+    "src": "32790cd9",
+    "date": "2026-12-25"
+  },
+  "donor.searchPlaceholder": {
+    "state": "vetted",
+    "src": "ecf7e4d6",
+    "date": "2026-12-25"
+  },
+  "donor.targetPlaceholder": {
+    "state": "vetted",
+    "src": "092b8cae",
+    "date": "2026-12-25"
+  },
+  "donor.toast.deleted": {
+    "state": "vetted",
+    "src": "05fdfea5",
+    "date": "2026-12-25"
+  },
+  "donor.toast.saved": {
+    "state": "vetted",
+    "src": "f576a9fa",
+    "date": "2026-12-25"
   },
   "drop.addingToLibrary": {
     "state": "vetted",
@@ -2053,6 +2428,76 @@
     "state": "vetted",
     "src": "749cd835",
     "date": "2026-12-22"
+  },
+  "hypo.boardModel": {
+    "state": "vetted",
+    "src": "efe88b77",
+    "date": "2026-12-25"
+  },
+  "hypo.candidates": {
+    "state": "vetted",
+    "src": "5580008e",
+    "date": "2026-12-25"
+  },
+  "hypo.cascadeTitle": {
+    "state": "vetted",
+    "src": "e4d4649e",
+    "date": "2026-12-25"
+  },
+  "hypo.empty": {
+    "state": "vetted",
+    "src": "0d4e7e95",
+    "date": "2026-12-25"
+  },
+  "hypo.focus": {
+    "state": "vetted",
+    "src": "55a69078",
+    "date": "2026-12-25"
+  },
+  "hypo.importLog": {
+    "state": "vetted",
+    "src": "7d5b918d",
+    "date": "2026-12-25"
+  },
+  "hypo.observations": {
+    "state": "vetted",
+    "src": "461ebaa1",
+    "date": "2026-12-25"
+  },
+  "hypo.removeObs": {
+    "state": "vetted",
+    "src": "a762868c",
+    "date": "2026-12-25"
+  },
+  "hypo.simPlaceholder": {
+    "state": "vetted",
+    "src": "5922d881",
+    "date": "2026-12-25"
+  },
+  "hypo.source.board": {
+    "state": "vetted",
+    "src": "8eef04ce",
+    "date": "2026-12-25"
+  },
+  "hypo.source.index": {
+    "state": "vetted",
+    "src": "ef4105a7",
+    "date": "2026-12-25"
+  },
+  "hypo.splitPoint": {
+    "state": "vetted",
+    "src": "d88880b0",
+    "date": "2026-12-25"
+  },
+  "hypo.targetPlaceholder": {
+    "state": "vetted",
+    "src": "ce588131",
+    "date": "2026-12-25"
+  },
+  "hypo.toast.noCaseMeas": {
+    "state": "vetted",
+    "src": "aa9a89fd",
+    "date": "2026-12-25"
   },
   "legend.close": {
     "state": "vetted",
@@ -3914,6 +4359,16 @@
     "src": "d4b9cd50",
     "date": "2026-12-22"
   },
+  "microscope.aiPromptGeneric": {
+    "state": "vetted",
+    "src": "b1e88fe5",
+    "date": "2026-12-25"
+  },
+  "microscope.aiPromptPart": {
+    "state": "vetted",
+    "src": "bedf6d87",
+    "date": "2026-12-25"
+  },
   "microscope.device": {
     "state": "vetted",
     "src": "ac26c51e",
@@ -4022,6 +4477,16 @@
   "microscope.saveToLog": {
     "state": "vetted",
     "src": "71651f98",
+    "date": "2026-12-25"
+  },
+  "microscope.sendAiShort": {
+    "state": "vetted",
+    "src": "560040c5",
+    "date": "2026-12-25"
+  },
+  "microscope.sendToAi": {
+    "state": "vetted",
+    "src": "86cb3dbb",
     "date": "2026-12-25"
   },
   "microscope.start": {
@@ -4277,6 +4742,11 @@
   "panel.microscope.title": {
     "state": "vetted",
     "src": "c0e7f4f2",
+    "date": "2026-12-25"
+  },
+  "panel.panicWorkspace.title": {
+    "state": "vetted",
+    "src": "95ecc36d",
     "date": "2026-12-25"
   },
   "panel.pdfViewer.title": {
@@ -5029,6 +5499,11 @@
     "src": "766b6777",
     "date": "2026-12-25"
   },
+  "playbooks.editProfile": {
+    "state": "vetted",
+    "src": "c7f73bb5",
+    "date": "2026-12-25"
+  },
   "playbooks.fault": {
     "state": "vetted",
     "src": "9d5daffa",
@@ -5044,9 +5519,19 @@
     "src": "fd9376cf",
     "date": "2026-12-25"
   },
+  "playbooks.noThermalTag": {
+    "state": "vetted",
+    "src": "e7cbbd46",
+    "date": "2026-12-25"
+  },
   "playbooks.pass": {
     "state": "vetted",
     "src": "d7cd56f2",
+    "date": "2026-12-25"
+  },
+  "playbooks.profileBadge": {
+    "state": "vetted",
+    "src": "dcbbe7c0",
     "date": "2026-12-25"
   },
   "playbooks.saveReading": {
@@ -5057,6 +5542,151 @@
   "playbooks.toast.logged": {
     "state": "vetted",
     "src": "bf72cd37",
+    "date": "2026-12-25"
+  },
+  "powerrails.empty": {
+    "state": "vetted",
+    "src": "60e7d52b",
+    "date": "2026-12-25"
+  },
+  "powerrails.phase1": {
+    "state": "vetted",
+    "src": "56028fe2",
+    "date": "2026-12-25"
+  },
+  "powerrails.phase2": {
+    "state": "vetted",
+    "src": "e6c1208c",
+    "date": "2026-12-25"
+  },
+  "powerrails.phase3": {
+    "state": "vetted",
+    "src": "22ed74d3",
+    "date": "2026-12-25"
+  },
+  "powerrails.phase4": {
+    "state": "vetted",
+    "src": "a40b4d0f",
+    "date": "2026-12-25"
+  },
+  "powerrails.phase5": {
+    "state": "vetted",
+    "src": "5da35dc3",
+    "date": "2026-12-25"
+  },
+  "powerrails.searchPlaceholder": {
+    "state": "vetted",
+    "src": "6d4c68e4",
+    "date": "2026-12-25"
+  },
+  "profile.desc": {
+    "state": "vetted",
+    "src": "be0c9925",
+    "date": "2026-12-25"
+  },
+  "profile.equip.dcPowerSupply": {
+    "state": "vetted",
+    "src": "b1dbb68d",
+    "date": "2026-12-25"
+  },
+  "profile.equip.hotAirStation": {
+    "state": "vetted",
+    "src": "72343bab",
+    "date": "2026-12-25"
+  },
+  "profile.equip.label": {
+    "state": "vetted",
+    "src": "ffdf4833",
+    "date": "2026-12-25"
+  },
+  "profile.equip.multimeter": {
+    "state": "vetted",
+    "src": "db4799e5",
+    "date": "2026-12-25"
+  },
+  "profile.equip.oscilloscope": {
+    "state": "vetted",
+    "src": "b8738f2f",
+    "date": "2026-12-25"
+  },
+  "profile.equip.rosinFreezer": {
+    "state": "vetted",
+    "src": "c6fb0004",
+    "date": "2026-12-25"
+  },
+  "profile.equip.thermalCamera": {
+    "state": "vetted",
+    "src": "678c0dd4",
+    "date": "2026-12-25"
+  },
+  "profile.equip.usbMicroscope": {
+    "state": "vetted",
+    "src": "b42e6c4b",
+    "date": "2026-12-25"
+  },
+  "profile.equip.usbPowerMeter": {
+    "state": "vetted",
+    "src": "8a69f0ff",
+    "date": "2026-12-25"
+  },
+  "profile.shopName": {
+    "state": "vetted",
+    "src": "78a9eaee",
+    "date": "2026-12-25"
+  },
+  "profile.shopPlaceholder": {
+    "state": "vetted",
+    "src": "b7838794",
+    "date": "2026-12-25"
+  },
+  "profile.skill.apprentice": {
+    "state": "vetted",
+    "src": "e22cccd2",
+    "date": "2026-12-25"
+  },
+  "profile.skill.intermediate": {
+    "state": "vetted",
+    "src": "b1cfe72f",
+    "date": "2026-12-25"
+  },
+  "profile.skill.label": {
+    "state": "vetted",
+    "src": "79df872f",
+    "date": "2026-12-25"
+  },
+  "profile.skill.senior": {
+    "state": "vetted",
+    "src": "399eeb8b",
+    "date": "2026-12-25"
+  },
+  "profile.tip.diodePolarity": {
+    "state": "vetted",
+    "src": "dcd5c6c9",
+    "date": "2026-12-25"
+  },
+  "profile.tip.noScope": {
+    "state": "vetted",
+    "src": "850785e9",
+    "date": "2026-12-25"
+  },
+  "profile.tip.noScopeMicro": {
+    "state": "vetted",
+    "src": "54e0ec0b",
+    "date": "2026-12-25"
+  },
+  "profile.tip.noThermal": {
+    "state": "vetted",
+    "src": "6dfd470c",
+    "date": "2026-12-25"
+  },
+  "profile.tip.noUsbMeter": {
+    "state": "vetted",
+    "src": "fad0280e",
+    "date": "2026-12-25"
+  },
+  "profile.title": {
+    "state": "vetted",
+    "src": "e204c2de",
     "date": "2026-12-25"
   },
   "quality.preset.balanced": {
@@ -5499,6 +6129,16 @@
     "src": "71a192e3",
     "date": "2026-12-25"
   },
+  "repairlog.promoteShort": {
+    "state": "vetted",
+    "src": "8d554b2a",
+    "date": "2026-12-25"
+  },
+  "repairlog.promoteTitle": {
+    "state": "vetted",
+    "src": "1ea7e6ba",
+    "date": "2026-12-25"
+  },
   "repairlog.removePhoto": {
     "state": "vetted",
     "src": "c8f5eda8",
@@ -5512,6 +6152,11 @@
   "repairlog.selectCase": {
     "state": "vetted",
     "src": "1332b4a3",
+    "date": "2026-12-25"
+  },
+  "repairlog.sendPhotoAi": {
+    "state": "vetted",
+    "src": "7c2c649e",
     "date": "2026-12-25"
   },
   "repairlog.status.diagnosing": {
@@ -5542,6 +6187,11 @@
   "repairlog.toast.photoFailed": {
     "state": "vetted",
     "src": "98c81848",
+    "date": "2026-12-25"
+  },
+  "repairlog.toast.promoted": {
+    "state": "vetted",
+    "src": "34124481",
     "date": "2026-12-25"
   },
   "repairlog.uploadPhoto": {
@@ -12924,6 +13574,11 @@
     "src": "664ae6a4",
     "date": "2026-12-22"
   },
+  "toolbar.panicFull": {
+    "state": "vetted",
+    "src": "c4b42107",
+    "date": "2026-12-25"
+  },
   "toolbar.sidebarCycle.legacy": {
     "state": "vetted",
     "src": "41a09d66",
@@ -13219,6 +13874,16 @@
     "src": "652cbd2d",
     "date": "2026-12-22"
   },
+  "tools.donorstock.hint": {
+    "state": "vetted",
+    "src": "0022a623",
+    "date": "2026-12-25"
+  },
+  "tools.donorstock.title": {
+    "state": "vetted",
+    "src": "efe00b1e",
+    "date": "2026-12-25"
+  },
   "tools.group.calculators": {
     "state": "vetted",
     "src": "1f7b9715",
@@ -13228,6 +13893,16 @@
     "state": "vetted",
     "src": "93ef7c63",
     "date": "2026-12-22"
+  },
+  "tools.hypothesizer.hint": {
+    "state": "vetted",
+    "src": "79d4efdb",
+    "date": "2026-12-25"
+  },
+  "tools.hypothesizer.title": {
+    "state": "vetted",
+    "src": "3ef13816",
+    "date": "2026-12-25"
   },
   "tools.microscope.hint": {
     "state": "vetted",
@@ -13244,6 +13919,26 @@
     "src": "d01074d0",
     "date": "2026-12-22"
   },
+  "tools.panic.hint": {
+    "state": "vetted",
+    "src": "b8f2caa7",
+    "date": "2026-12-25"
+  },
+  "tools.panic.title": {
+    "state": "vetted",
+    "src": "95ecc36d",
+    "date": "2026-12-25"
+  },
+  "tools.partquery.hint": {
+    "state": "vetted",
+    "src": "ab632a26",
+    "date": "2026-12-25"
+  },
+  "tools.partquery.title": {
+    "state": "vetted",
+    "src": "ecc8e023",
+    "date": "2026-12-25"
+  },
   "tools.playbooks.hint": {
     "state": "vetted",
     "src": "8866a88b",
@@ -13252,6 +13947,16 @@
   "tools.playbooks.title": {
     "state": "vetted",
     "src": "9c2f9be8",
+    "date": "2026-12-25"
+  },
+  "tools.powerrails.hint": {
+    "state": "vetted",
+    "src": "c7d3c4aa",
+    "date": "2026-12-25"
+  },
+  "tools.powerrails.title": {
+    "state": "vetted",
+    "src": "2243a338",
     "date": "2026-12-25"
   },
   "tools.repairlog.hint": {

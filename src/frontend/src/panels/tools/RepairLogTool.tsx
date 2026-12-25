@@ -8,8 +8,10 @@
  */
 import { useRef, useState } from 'react';
 import {
+  IconBookmarkPlus,
   IconCamera,
   IconDownload,
+  IconMessageChatbot,
   IconPhotoUp,
   IconPlus,
   IconTargetArrow,
@@ -21,6 +23,9 @@ import { boardStore } from '../../store/board-store';
 import { useBoardStore } from '../../hooks/useBoardStore';
 import { ensureMicroscopePanel } from '../../store/dockview-api';
 import { boardRefIndex, resolveRef } from '../../components/BoardRefLinks';
+import { attachImageToAssistant } from '../../store/assistant-store';
+import { convertRepairCaseToFaultyNote } from '../../tools/case-to-faulty-note';
+import { upsertFaultyNote, getAllParts } from '../../db/tracexIdb.js';
 import {
   MAX_PHOTOS_PER_CASE,
   formatCaseMarkdown,
@@ -268,6 +273,39 @@ export function RepairLogTool() {
             >
               <IconDownload size={13} />
               <span>{t('repairlog.exportJson', 'Export JSON')}</span>
+            </button>
+            <button
+              type="button"
+              className="repairlog-btn"
+              data-testid="repairlog-promote-note"
+              title={t('repairlog.promoteTitle', 'Promote this case into a LOCAL Faulty Note for Panic Full matching')}
+              onClick={() => {
+                void (async () => {
+                  try {
+                    const parts = await getAllParts();
+                    const note = convertRepairCaseToFaultyNote(activeCase, {
+                      version: '1.0.0',
+                      updatedAt: new Date().toISOString(),
+                      boards: [],
+                      parts,
+                    });
+                    const saved = await upsertFaultyNote(note);
+                    window.dispatchEvent(new CustomEvent('tracex-db-updated'));
+                    boardStore.addToast(
+                      t('repairlog.toast.promoted', 'Saved "{title}" to Faulty Notes (LOCAL).', { title: saved.title }),
+                      'info',
+                    );
+                  } catch (err) {
+                    boardStore.addToast(
+                      err instanceof Error ? err.message : String(err),
+                      'error',
+                    );
+                  }
+                })();
+              }}
+            >
+              <IconBookmarkPlus size={13} />
+              <span>{t('repairlog.promoteShort', 'Save Note')}</span>
             </button>
             <span className="repairlog-spacer" />
             <button
@@ -534,6 +572,32 @@ export function RepairLogTool() {
                   </button>
                 </div>
                 <img src={previewPhoto.dataUrl} alt={previewPhoto.caption} className="repairlog-photo-full" />
+                <div className="repairlog-photo-actions">
+                  <button
+                    type="button"
+                    className="repairlog-btn repairlog-btn-primary"
+                    data-testid="repairlog-photo-send-ai"
+                    onClick={() => {
+                      const measSummary = activeCase.measurements
+                        .slice(-6)
+                        .map(m => `${m.target}: ${m.kind}=${m.value} (${m.verdict})`)
+                        .join('; ');
+                      const parts = [
+                        `Inspect this bench photo (${previewPhoto.caption}) for repair case "${activeCase.title}".`,
+                        activeCase.symptom ? `Symptom: ${activeCase.symptom}` : '',
+                        measSummary ? `Recent measurements: ${measSummary}` : '',
+                      ].filter(Boolean);
+                      void attachImageToAssistant({
+                        dataUrl: previewPhoto.dataUrl,
+                        caption: previewPhoto.caption,
+                        prompt: parts.join(' '),
+                      });
+                    }}
+                  >
+                    <IconMessageChatbot size={13} />
+                    <span>{t('repairlog.sendPhotoAi', 'Send to AI')}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>

@@ -11,8 +11,8 @@
  * docs/specs/2026-11-11-ai-toolkit.html (Part B).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconPlayerStopFilled, IconSend2, IconSettings, IconPlus } from '@tabler/icons-react';
-import { assistantStore, useAssistant, takePendingDraft, type AssistantProvider, type PendingApproval, type ChatMessage } from '../store/assistant-store';
+import { IconPlayerStopFilled, IconSend2, IconSettings, IconPlus, IconX } from '@tabler/icons-react';
+import { assistantStore, useAssistant, takePendingDraft, removePendingImage, type AssistantProvider, type PendingApproval, type ChatMessage } from '../store/assistant-store';
 import { NoteBody } from '../components/DiagnosisNotes';
 import {
   linkBoardRefs,
@@ -275,7 +275,20 @@ function RefAuditBar({ text, board }: { text: string; board: BoardData }) {
 }
 
 function Message({ m, board }: { m: ChatMessage; board: BoardData | null }) {
-  if (m.role === 'user') return <div className="asst-msg asst-user">{m.text}</div>;
+  if (m.role === 'user') {
+    return (
+      <div className="asst-msg asst-user">
+        {m.images && m.images.length > 0 && (
+          <div className="asst-msg-images">
+            {m.images.map(img => (
+              <img key={img.id} src={img.dataUrl} alt={img.caption} className="asst-msg-thumb" />
+            ))}
+          </div>
+        )}
+        <span>{m.text}</span>
+      </div>
+    );
+  }
   if (m.role === 'notice') return <div className="asst-msg asst-notice">{m.text}</div>;
   if (m.role === 'error') return <div className="asst-msg asst-error" data-testid="assistant-error">{m.text}</div>;
   return (
@@ -396,6 +409,24 @@ export function AssistantPanel() {
             )}
             {a.approval && <ApprovalCard a={a.approval} />}
           </div>
+          {a.pendingImages.length > 0 && (
+            <div className="asst-pending-images" data-testid="assistant-pending-images">
+              {a.pendingImages.map(img => (
+                <div key={img.id} className="asst-pending-chip">
+                  <img src={img.dataUrl} alt={img.caption} className="asst-pending-thumb" />
+                  <span className="asst-pending-caption" translate="no">{img.caption}</span>
+                  <button
+                    type="button"
+                    className="asst-icon-btn"
+                    aria-label={t('assistant.image.remove', 'Remove image')}
+                    onClick={() => removePendingImage(img.id)}
+                  >
+                    <IconX size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="asst-composer">
             <textarea rows={2} value={draft} data-testid="assistant-input" placeholder={t('assistant.placeholder', 'Ask about this board…')}
               onChange={e => setDraft(e.target.value)}

@@ -11,6 +11,7 @@
  */
 import { createStoreHook } from '../hooks/createStoreHook';
 import { getMcpClientIdentity, startMcpBridge } from './mcp-bridge';
+import { workshopProfileStore, formatWorkshopPromptContext } from './workshop-profile-store';
 import { log } from './log-store';
 import { t } from '../i18n';
 
@@ -44,11 +45,19 @@ export interface ToolStep {
   summary?: string;
 }
 
+export interface AssistantImageAttachment {
+  id: string;
+  dataUrl: string;
+  mime: 'image/jpeg' | 'image/png' | 'image/webp';
+  caption: string;
+}
+
 export interface ChatMessage {
   id: number;
   role: 'user' | 'assistant' | 'notice' | 'error';
   text: string;
   tools: ToolStep[];
+  images?: AssistantImageAttachment[];
 }
 
 export interface PendingApproval {
@@ -69,6 +78,8 @@ interface State {
   model: string;
   /** A question asked before the assistant was set up; the composer takes it. */
   pendingDraft: string;
+  /** Pending microscope / bench photos queued for the next message (max 2). */
+  pendingImages: AssistantImageAttachment[];
 }
 
 const TRANSCRIPT_KEY = 'boardripper-assistant-chat';
@@ -92,7 +103,7 @@ function loadTranscript(): Pick<State, 'conversation' | 'messages'> {
 }
 
 let state: State = {
-  config: null, configError: '', running: false, approval: null, providerLabel: '', model: '', pendingDraft: '',
+  config: null, configError: '', running: false, approval: null, providerLabel: '', model: '', pendingDraft: '', pendingImages: [],
   ...loadTranscript(),
 };
 
@@ -209,11 +220,18 @@ export const assistantStore = {
     const msgText = text.trim();
     if (!msgText || state.running) return;
     startMcpBridge(); // the tools reach the board through it
+    const attached = state.pendingImages.slice(0, 2);
+    const workshopContext = formatWorkshopPromptContext(workshopProfileStore.get());
+    const payloadImages = attached.map(img => ({
+      mime: img.mime,
+      data: img.dataUrl.includes(',') ? img.dataUrl.slice(img.dataUrl.indexOf(',') + 1) : img.dataUrl,
+    }));
     set({
       running: true,
       approval: null,
+      pendingImages: [],
       messages: [...state.messages,
-        { id: seq++, role: 'user', text: msgText, tools: [] },
+        { id: seq++, role: 'user', text: msgText, tools: [], ...(attached.length > 0 ? { images: attached } : {}) },
         { id: seq++, role: 'assistant', text: '', tools: [] }],
     });
     abort = new AbortController();
@@ -221,7 +239,13 @@ export const assistantStore = {
       const r = await fetch('/api/assistant/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_id: browser(), conversation: state.conversation, message: msgText }),
+        body: JSON.stringify({
+          client_id: browser(),
+          conversation: state.conversation,
+          message: msgText,
+          workshop_context: workshopContext,
+          ...(payloadImages.length > 0 ? { images: payloadImages } : {}),
+        }),
         signal: abort.signal,
       });
       if (!r.ok || !r.body) {
@@ -280,12 +304,45 @@ export const assistantStore = {
     if (state.running) await this.stop();
     abort?.abort();
     const conv = state.conversation;
-    set({ conversation: '', messages: [], approval: null, running: false });
+    set({ conversation: '', messages: [], approval: null, running: false, pendingImages: [] });
     if (conv) await postJSON('/api/assistant/reset', { conversation: conv }).catch(() => null);
   },
 };
 
 export const useAssistant = createStoreHook(assistantStore, () => ({ ...state, ready: assistantStore.ready }));
+
+function parseImageMime(dataUrl: string): 'image/jpeg' | 'image/png' | 'image/webp' {
+  if (dataUrl.startsWith('data:image/png')) return 'image/png';
+  if (dataUrl.startsWith('data:image/webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+/** Queue a microscope/repair photo for the Assistant (max 2), open the panel, and prefill a prompt. */
+export async function attachImageToAssistant(input: { dataUrl: string; caption?: string; prompt?: string }) {
+  if (!input.dataUrl.startsWith('data:image/')) return;
+  const item: AssistantImageAttachment = {
+    id: `img-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    dataUrl: input.dataUrl,
+    mime: parseImageMime(input.dataUrl),
+    caption: input.caption?.trim() || 'Bench photo',
+  };
+  const nextImages = [...state.pendingImages.slice(-1), item];
+  set({
+    pendingImages: nextImages,
+    ...(input.prompt ? { pendingDraft: input.prompt } : {}),
+  });
+  const { showSidebarTab } = await import('../components/Sidebar.utils');
+  showSidebarTab('assistant');
+  if (!state.config) void assistantStore.loadConfig();
+}
+
+export function removePendingImage(id: string) {
+  set({ pendingImages: state.pendingImages.filter(img => img.id !== id) });
+}
+
+export function clearPendingImages() {
+  if (state.pendingImages.length > 0) set({ pendingImages: [] });
+}
 
 /** Open the Assistant destination and ask a question (context-menu actions).
  *  Not set up yet: the question waits in the composer while the user picks a

@@ -189,7 +189,27 @@ func (c *Conversation) addAnthropicResults(calls []toolCall, outs []toolOutput, 
 }
 
 func (c *Conversation) addAnthropicUser(text string) {
-	c.anth = append(c.anth, anthropic.NewUserMessage(anthropic.NewTextBlock(text)))
+	c.addAnthropicUserWithImages(text, nil, false)
+}
+
+func (c *Conversation) addAnthropicUserWithImages(text string, imgs []toolImage, allowImages bool) {
+	if len(imgs) == 0 {
+		c.anth = append(c.anth, anthropic.NewUserMessage(anthropic.NewTextBlock(text)))
+		return
+	}
+	if !allowImages {
+		c.anth = append(c.anth, anthropic.NewUserMessage(anthropic.NewTextBlock(text+"\n(User attached bench image(s), not forwarded to this text-only model.)")))
+		return
+	}
+	blocks := make([]anthropic.ContentBlockParamUnion, 0, len(imgs)+1)
+	blocks = append(blocks, anthropic.NewTextBlock(text))
+	for _, img := range imgs {
+		ib := anthropic.NewImageBlockBase64(img.MIME, base64.StdEncoding.EncodeToString(img.Data))
+		if ib.OfImage != nil {
+			blocks = append(blocks, ib)
+		}
+	}
+	c.anth = append(c.anth, anthropic.NewUserMessage(blocks...))
 }
 
 func listAnthropicModels(ctx context.Context, r resolved) ([]string, error) {

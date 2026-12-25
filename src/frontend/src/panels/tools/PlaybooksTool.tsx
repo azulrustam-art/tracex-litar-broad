@@ -6,16 +6,19 @@
  * and an inline form to log a measurement directly into the Repair Log.
  */
 import { useState } from 'react';
-import { IconCheck, IconAlertTriangle, IconPlus, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
+import { IconCheck, IconAlertTriangle, IconPlus, IconChevronDown, IconChevronRight, IconAdjustments } from '@tabler/icons-react';
 import { useT } from '../../i18n/react';
 import { DIAGNOSTIC_PLAYBOOKS, findMatchingNets } from '../../tools/playbooks';
 import { useBoardStore } from '../../hooks/useBoardStore';
 import { boardStore } from '../../store/board-store';
 import { repairLogStore, useRepairLog, type MeasurementVerdict, type PlaybookStepState } from '../../store/repair-log-store';
+import { useWorkshopProfile, adaptPlaybookStepTip } from '../../store/workshop-profile-store';
+import { showSidebarTab } from '../../components/Sidebar.utils';
 
 export function PlaybooksTool() {
   const t = useT();
   useBoardStore();
+  const profile = useWorkshopProfile();
   const snap = useRepairLog();
   const activeCase = snap.activeCaseId
     ? snap.cases.find(c => c.id === snap.activeCaseId) ?? null
@@ -69,8 +72,29 @@ export function PlaybooksTool() {
     }
   };
 
+  const profileSkillText =
+    profile.skillLevel === 'apprentice'
+      ? t('profile.skill.apprentice', 'Apprentice')
+      : profile.skillLevel === 'senior'
+        ? t('profile.skill.senior', 'Senior')
+        : t('profile.skill.intermediate', 'Intermediate');
+
   return (
     <div className="playbooks-tool" data-testid="playbooks-tool">
+      <div className="playbook-profile-bar" data-testid="playbook-profile-bar">
+        <span>
+          {t('playbooks.profileBadge', 'Profile: {skill}', { skill: profileSkillText })}
+          {!profile.equipment.thermalCamera ? ` · ${t('playbooks.noThermalTag', 'no thermal cam')}` : ''}
+        </span>
+        <button
+          type="button"
+          className="repairlog-link-btn"
+          onClick={() => showSidebarTab('settings')}
+        >
+          <IconAdjustments size={12} />
+          <span>{t('playbooks.editProfile', 'Settings')}</span>
+        </button>
+      </div>
       <p className="playbooks-intro">
         {activeCase
           ? t('playbooks.activeCaseHint', 'Progress saves to case: {title}', { title: activeCase.title })
@@ -110,6 +134,7 @@ export function PlaybooksTool() {
                     const nets = findMatchingNets(board, step.railKeywords, 5);
                     const stepKey = `${pb.id}:${step.id}`;
                     const formOpen = loggingStepKey === stepKey;
+                    const adaptiveTips = adaptPlaybookStepTip(step.id, profile);
 
                     return (
                       <div key={step.id} className={`playbook-step${st ? ` state-${st}` : ''}`} data-testid={`playbook-step-${step.id}`}>
@@ -119,6 +144,11 @@ export function PlaybooksTool() {
                           <span className="playbook-step-range" translate="no">{step.typicalRange}</span>
                         </div>
                         <p className="playbook-step-desc">{t(step.instruction)}</p>
+                        {adaptiveTips.map(tipRef => (
+                          <div key={tipRef.key} className="playbook-adaptive-tip" data-testid={`playbook-tip-${step.id}`}>
+                            {t(tipRef)}
+                          </div>
+                        ))}
 
                         {nets.length > 0 && (
                           <div className="playbook-nets">

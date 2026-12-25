@@ -166,3 +166,27 @@ func TestKeysNeverLeaveTheServer(t *testing.T) {
 		t.Fatal("another browser must not resolve this browser's key")
 	}
 }
+
+func TestUserImageAndWorkshopContextForwarding(t *testing.T) {
+	fake := &fakeOpenAI{tool: "list_parts", args: `{}`}
+	m, browser := newManager(t, fake)
+	var events []Event
+	m.RunWithOptions(context.Background(), browser, "", "Inspect this IC photo", RunOptions{
+		WorkshopContext: "Shop: TraceX Lab. Technician level: Apprentice. Missing tools: Thermal Camera.",
+		Images:          []toolImage{{MIME: "image/png", Data: []byte{0x89, 0x50, 0x4e, 0x47}}},
+	}, func(e Event) { events = append(events, e) })
+
+	if len(fake.requests) == 0 {
+		t.Fatal("expected at least one request to fake provider")
+	}
+	msgs, _ := fake.requests[0]["messages"].([]any)
+	sysText := fmt.Sprint(msgs[0])
+	if !strings.Contains(sysText, "Workshop profile:") || !strings.Contains(sysText, "Apprentice") {
+		t.Fatalf("expected workshop context in system prompt, got %s", sysText)
+	}
+	userText := fmt.Sprint(msgs[1])
+	if !strings.Contains(userText, "Inspect this IC photo") {
+		t.Fatalf("expected user message text, got %s", userText)
+	}
+}
+

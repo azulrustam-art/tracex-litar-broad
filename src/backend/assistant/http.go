@@ -1,12 +1,46 @@
 package assistant
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 )
+
+type userImageReq struct {
+	MIME string `json:"mime"`
+	Data string `json:"data"`
+}
+
+func decodeUserImages(raw []userImageReq) ([]toolImage, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	if len(raw) > 2 {
+		raw = raw[:2]
+	}
+	out := make([]toolImage, 0, len(raw))
+	for _, img := range raw {
+		mime := strings.ToLower(strings.TrimSpace(img.MIME))
+		switch mime {
+		case "image/jpeg", "image/png", "image/webp":
+		default:
+			continue
+		}
+		b64 := strings.TrimSpace(img.Data)
+		if idx := strings.Index(b64, ","); idx >= 0 && strings.HasPrefix(b64[:idx], "data:") {
+			b64 = b64[idx+1:]
+		}
+		data, err := base64.StdEncoding.DecodeString(b64)
+		if err != nil || len(data) == 0 || len(data) > 2<<20 {
+			continue
+		}
+		out = append(out, toolImage{MIME: mime, Data: data})
+	}
+	return out, nil
+}
 
 // Routes registers the assistant's endpoints. They sit outside /api/mcp on
 // purpose: the CSRF same-origin check exempts that prefix. wrap is applied to
@@ -50,17 +84,20 @@ func (m *Manager) Routes(mux *http.ServeMux, wrap func(http.Handler) http.Handle
 	})
 	h("POST /api/assistant/chat", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			ClientID     string `json:"client_id"`
-			Conversation string `json:"conversation"`
-			Message      string `json:"message"`
+			ClientID        string         `json:"client_id"`
+			Conversation    string         `json:"conversation"`
+			Message         string         `json:"message"`
+			WorkshopContext string         `json:"workshop_context,omitempty"`
+			Images          []userImageReq `json:"images,omitempty"`
 		}
-		if !decode(w, r, &req) || !validBrowser(w, req.ClientID) {
+		if !decodeLimit(w, r, &req, 4<<20) || !validBrowser(w, req.ClientID) {
 			return
 		}
 		if strings.TrimSpace(req.Message) == "" {
 			http.Error(w, "empty message", http.StatusBadRequest)
 			return
 		}
+		userImgs, _ := decodeUserImages(req.Images)
 		// A turn can wait minutes on a tool approval; the server's 5-minute
 		// write timeout must not cut the stream.
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
@@ -85,7 +122,10 @@ func (m *Manager) Routes(mux *http.ServeMux, wrap func(http.Handler) http.Handle
 			emit(Event{Type: "done"})
 			return
 		}
-		m.Run(r.Context(), req.ClientID, req.Conversation, req.Message, emit)
+		m.RunWithOptions(r.Context(), req.ClientID, req.Conversation, req.Message, RunOptions{
+			WorkshopContext: req.WorkshopContext,
+			Images:          userImgs,
+		}, emit)
 	})
 	h("POST /api/assistant/approve", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -137,7 +177,11 @@ func browserFromQuery(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(v); err != nil {
+	return decodeLimit(w, r, v, 64<<10)
+}
+
+func decodeLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(v); err != nil {
 		http.Error(w, "bad request body", http.StatusBadRequest)
 		return false
 	}

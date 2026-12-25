@@ -22,10 +22,12 @@ import {
   IconNotebook,
   IconPhotoUp,
   IconZoomReset,
+  IconMessageChatbot,
 } from '@tabler/icons-react';
 import { useT } from '../i18n/react';
 import { boardStore } from '../store/board-store';
 import { repairLogStore } from '../store/repair-log-store';
+import { attachImageToAssistant } from '../store/assistant-store';
 
 interface CameraDevice {
   deviceId: string;
@@ -393,6 +395,32 @@ export function MicroscopePanel() {
         >
           <IconNotebook size={15} />
           <span>{t('microscope.saveShort', 'Log')}</span>
+        </button>
+        <button
+          type="button"
+          className="toolbar-btn toolbar-quiet"
+          data-testid="microscope-send-ai"
+          disabled={!hasFrame}
+          title={t('microscope.sendToAi', 'Send snapshot to AI Assistant')}
+          onClick={() => {
+            const canvas = renderCaptureCanvas(MAX_SNAPSHOT_EDGE);
+            if (!canvas) {
+              boardStore.addToast(t('microscope.toast.noFrame', 'No camera frame or photo to capture yet.'), 'info');
+              return;
+            }
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            const selectedTarget = boardStore.selectedPart?.name || boardStore.selection.highlightedNet || '';
+            const caption = selectedTarget
+              ? `${selectedTarget} — ${new Date().toLocaleTimeString()}`
+              : `Microscope — ${new Date().toLocaleTimeString()}`;
+            const prompt = selectedTarget
+              ? t('microscope.aiPromptPart', 'Inspect this microscope photo around {target} for corrosion, lifted pads, or solder faults.', { target: selectedTarget })
+              : t('microscope.aiPromptGeneric', 'Inspect this microscope photo for corrosion, burn marks, lifted pads, or bridging.');
+            void attachImageToAssistant({ dataUrl, caption, prompt });
+          }}
+        >
+          <IconMessageChatbot size={15} />
+          <span>{t('microscope.sendAiShort', 'AI')}</span>
         </button>
         <button
           type="button"

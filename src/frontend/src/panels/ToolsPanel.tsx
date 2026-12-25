@@ -1,7 +1,7 @@
 import { useDatabank } from '../hooks/useDatabank';
 import { useT } from '../i18n/react';
 import { msg, type MessageRef } from '../i18n';
-import { ensureDatabaseEditorPanel, ensureMicroscopePanel } from '../store/dockview-api';
+import { ensureDatabaseEditorPanel, ensureMicroscopePanel, ensurePanicWorkspacePanel } from '../store/dockview-api';
 import { ResistorColorTool } from './tools/ResistorColorTool';
 import { SmdResistorTool } from './tools/SmdResistorTool';
 import { CapacitorTool } from './tools/CapacitorTool';
@@ -9,6 +9,9 @@ import { WorklistsTool } from './tools/WorklistsTool';
 import { PartCompareTool } from './tools/PartCompareTool';
 import { RepairLogTool } from './tools/RepairLogTool';
 import { PlaybooksTool } from './tools/PlaybooksTool';
+import { FaultHypothesizerTool } from './tools/FaultHypothesizerTool';
+import { PowerRailTreeTool } from './tools/PowerRailTreeTool';
+import { DonorStockTool } from './tools/DonorStockTool';
 // Which tool is open lives outside this component so the board right-click can
 // navigate straight to Part comparison. See `tools/tools-nav.ts`.
 import { setActiveTool, useActiveTool, type ToolId } from './tools/tools-nav';
@@ -22,6 +25,9 @@ const TOOL_TITLES: Record<ToolId, MessageRef> = {
   partcompare: msg('tools.compare.title', 'Part comparison'),
   repairlog: msg('tools.repairlog.title', 'Repair & Measurement Log'),
   playbooks: msg('tools.playbooks.title', 'Diagnostic Playbooks'),
+  hypothesizer: msg('tools.hypothesizer.title', 'Fault Hypothesizer & Rail Simulator'),
+  powerrails: msg('tools.powerrails.title', 'Power Rail Tree'),
+  donorstock: msg('tools.donorstock.title', 'Donor Boards & Part Stock'),
 };
 
 const CALCULATORS: { id: ToolId; hint: MessageRef }[] = [
@@ -55,6 +61,9 @@ export function ToolsPanel() {
           {activeTool === 'partcompare' && <PartCompareTool />}
           {activeTool === 'repairlog' && <RepairLogTool />}
           {activeTool === 'playbooks' && <PlaybooksTool />}
+          {activeTool === 'hypothesizer' && <FaultHypothesizerTool />}
+          {activeTool === 'powerrails' && <PowerRailTreeTool />}
+          {activeTool === 'donorstock' && <DonorStockTool />}
         </div>
       </div>
     );
@@ -88,6 +97,58 @@ export function ToolsPanel() {
           <small>{t('tools.microscope.hint', 'live USB microscope feed, reticle, and snapshots')}</small>
         </span>
         <span className="tools-entry-status">{/* i18n: status tag beside a tool that opens as its own panel instead of inline */ t('tools.opensPanel', 'opens panel')}</span>
+      </button>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-panic"
+        onClick={() => ensurePanicWorkspacePanel()}
+      >
+        <span className="tools-entry-text">
+          {t('tools.panic.title', 'Panic Full & Faulty Notes')}
+          <small>{t('tools.panic.hint', 'parse .ips panic logs and match shop/seed notes')}</small>
+        </span>
+        <span className="tools-entry-status">{/* i18n: status tag beside a tool that opens as its own panel instead of inline */ t('tools.opensPanel', 'opens panel')}</span>
+      </button>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-partquery"
+        onClick={() => ensurePanicWorkspacePanel({ openPartQuery: true })}
+      >
+        <span className="tools-entry-text">
+          {t('tools.partquery.title', 'Part Query')}
+          <small>{t('tools.partquery.hint', 'search indexed refDes and jump isolated on board')}</small>
+        </span>
+        <span className="tools-entry-status">{/* i18n: status tag beside a tool that opens as its own panel instead of inline */ t('tools.opensPanel', 'opens panel')}</span>
+      </button>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-hypothesizer"
+        onClick={() => setActiveTool('hypothesizer')}
+      >
+        <span className="tools-entry-text">
+          {t(TOOL_TITLES.hypothesizer)}
+          <small>{t('tools.hypothesizer.hint', 'rank culprit parts & simulate rail cascades offline')}</small>
+        </span>
+      </button>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-powerrails"
+        onClick={() => setActiveTool('powerrails')}
+      >
+        <span className="tools-entry-text">
+          {t(TOOL_TITLES.powerrails)}
+          <small>{t('tools.powerrails.hint', '5-phase boot rail classifier & net filter')}</small>
+        </span>
+      </button>
+      <button
+        className="tools-entry"
+        data-testid="tools-entry-donorstock"
+        onClick={() => setActiveTool('donorstock')}
+      >
+        <span className="tools-entry-text">
+          {t(TOOL_TITLES.donorstock)}
+          <small>{t('tools.donorstock.hint', 'shop inventory, donor boards & compatibility checks')}</small>
+        </span>
       </button>
       <button
         className="tools-entry"

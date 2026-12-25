@@ -48,6 +48,7 @@ import { welcomeStore } from '../store/welcome-store';
 import { OverlayCustomizer } from './settings/OverlayCustomizer';
 import { RangeControl } from '../components/RangeControl';
 import { AutoBindSection } from './settings/AutoBindSection';
+import { WorkshopProfileSection } from './settings/WorkshopProfileSection';
 import { firstRunStore } from '../store/first-run-store';
 import { pdfIndexClient } from '../pdf/pdf-index-client';
 import type { PdfIndexProgress } from '../pdf/pdf-index-client';
@@ -2317,6 +2318,7 @@ export function SettingsPanel() {
 
       {activeTab === 'system' && (
         <>
+          <WorkshopProfileSection />
           {!isLiteBuild() && <SoftwareUpdateSection />}
           {/* Cache/render resets are troubleshooting tools, not everyday
               controls — demoted from the panel header into their own block. */}

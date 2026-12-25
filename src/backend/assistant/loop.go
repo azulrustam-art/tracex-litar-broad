@@ -180,9 +180,20 @@ func (c *Conversation) ask(ctx context.Context, emit func(Event), call toolCall,
 	}
 }
 
+// RunOptions carries optional per-turn workshop profile context and user-attached images.
+type RunOptions struct {
+	WorkshopContext string
+	Images          []toolImage
+}
+
 // Run answers one user message, streaming events through emit. It returns
 // when the model has finished its turn, the user stopped it, or it failed.
 func (m *Manager) Run(parent context.Context, browser, convID, text string, emit func(Event)) {
+	m.RunWithOptions(parent, browser, convID, text, RunOptions{}, emit)
+}
+
+// RunWithOptions runs one turn with optional workshop bench context and user-attached images.
+func (m *Manager) RunWithOptions(parent context.Context, browser, convID, text string, opts RunOptions, emit func(Event)) {
 	c := m.conversation(browser, convID)
 	if !c.run.TryLock() {
 		emit(Event{Type: "error", Message: "The assistant is still answering the previous message.", Conv: c.ID})
@@ -221,12 +232,18 @@ func (m *Manager) Run(parent context.Context, browser, convID, text string, emit
 		return
 	}
 	system := mcpserver.Instructions() + "\n" + panelPrompt + "\nToday is " + time.Now().Format("2 January 2006") + "."
+	if wctx := strings.TrimSpace(opts.WorkshopContext); wctx != "" {
+		if len(wctx) > 800 {
+			wctx = wctx[:800]
+		}
+		system += "\n\nWorkshop profile: " + wctx
+	}
 	web := m.Store.webSearch(browser)
 
 	if r.Kind == "anthropic" {
-		c.addAnthropicUser(text)
+		c.addAnthropicUserWithImages(text, opts.Images, r.Images)
 	} else {
-		c.addOpenAIUser(text)
+		c.addOpenAIUserWithImages(text, opts.Images, r.Images)
 	}
 
 	agentKey := mcpserver.AssistantAgentKey(browser)

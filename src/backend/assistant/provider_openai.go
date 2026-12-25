@@ -248,7 +248,29 @@ func (c *Conversation) addOpenAIResults(calls []toolCall, outs []toolOutput, ima
 }
 
 func (c *Conversation) addOpenAIUser(text string) {
-	c.oai = append(c.oai, map[string]any{"role": "user", "content": text})
+	c.addOpenAIUserWithImages(text, nil, false)
+}
+
+func (c *Conversation) addOpenAIUserWithImages(text string, imgs []toolImage, allowImages bool) {
+	if len(imgs) == 0 {
+		c.oai = append(c.oai, map[string]any{"role": "user", "content": text})
+		return
+	}
+	if !allowImages {
+		c.oai = append(c.oai, map[string]any{"role": "user", "content": text + "\n(User attached bench image(s), not forwarded to this text-only model.)"})
+		return
+	}
+	parts := make([]map[string]any, 0, len(imgs)+1)
+	parts = append(parts, map[string]any{"type": "text", "text": text})
+	for _, img := range imgs {
+		parts = append(parts, map[string]any{
+			"type": "image_url",
+			"image_url": map[string]any{
+				"url": "data:" + img.MIME + ";base64," + base64.StdEncoding.EncodeToString(img.Data),
+			},
+		})
+	}
+	c.oai = append(c.oai, map[string]any{"role": "user", "content": parts})
 }
 
 func listOpenAIModels(ctx context.Context, r resolved) ([]string, error) {
