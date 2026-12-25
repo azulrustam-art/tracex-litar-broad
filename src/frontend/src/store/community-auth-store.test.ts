@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_FP_STORAGE_KEY, getOrCreateDeviceFingerprint } from '../lib/device-fingerprint';
 import {
   AUTH_STORAGE_KEY,
+  CONFIG_STORAGE_KEY,
+  DEFAULT_AUTH_WORKER_URL,
+  DEFAULT_GOOGLE_CLIENT_ID,
   DEFAULT_GRACE_PERIOD_DAYS,
   communityAuthStore,
   evaluateOfflineGrace,
@@ -226,5 +229,56 @@ describe('communityAuthStore', () => {
     expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(DEVICE_FP_STORAGE_KEY)).toBe(fp);
     expect(localStorage.getItem('tracex-unrelated-note')).toBe('keep-me');
+  });
+
+  it('uses production Worker URL and Google Client ID defaults and clears stale entitlement on account switch', async () => {
+    expect(DEFAULT_AUTH_WORKER_URL).toBe('https://tracex-auth-worker.azulrustam.workers.dev');
+    expect(DEFAULT_AUTH_WORKER_URL.endsWith('/')).toBe(false);
+    expect(DEFAULT_GOOGLE_CLIENT_ID).toBe('575689730785-uvktknngjar62eglk9t7kkj48ijgg6k9.apps.googleusercontent.com');
+
+    localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify({ workerUrl: '   ', googleClientId: '' }));
+    const nowSec = Math.floor(Date.now() / 1000);
+    const user1EntJwt = makeFakeJwt({
+      sub: 'user-1',
+      type: 'entitlement',
+      couponId: 'cp-1',
+      code: 'TX-PRO-AAAA-BBBB',
+      tier: 'PRO',
+      deviceFingerprint: await getOrCreateDeviceFingerprint(),
+      iat: nowSec,
+      exp: nowSec + 14 * 86400,
+    });
+    localStorage.setItem(
+      AUTH_STORAGE_KEY,
+      JSON.stringify({
+        sessionToken: 'sess-u1',
+        entitlementToken: user1EntJwt,
+        gracePeriodDays: 14,
+        user: { id: 'user-1', email: 'u1@profixer.my' },
+        activeCoupon: { id: 'cp-1', code: 'TX-PRO-AAAA-BBBB', tier: 'PRO', maxDevices: 2 },
+        entitlement: { userId: 'user-1', couponId: 'cp-1', code: 'TX-PRO-AAAA-BBBB', tier: 'PRO', deviceFingerprint: 'fp', maxDevices: 2, expiresAt: new Date((nowSec + 14 * 86400) * 1000).toISOString() },
+        lastVerifiedAt: new Date().toISOString(),
+      }),
+    );
+
+    communityAuthStore.reloadFromStorage();
+    expect(communityAuthStore.get().workerUrl).toBe(DEFAULT_AUTH_WORKER_URL);
+    expect(communityAuthStore.get().googleClientId).toBe(DEFAULT_GOOGLE_CLIENT_ID);
+
+    communityAuthStore.setFetchForTests(
+      (async () =>
+        makeResponse(200, {
+          ok: true,
+          sessionToken: 'sess-u2',
+          user: { id: 'user-2', email: 'u2@profixer.my' },
+          activeCoupon: null,
+        })) as unknown as typeof fetch,
+    );
+
+    expect(await communityAuthStore.signInWithGoogleIdToken('tok-u2')).toBe(true);
+    expect(communityAuthStore.get().user?.id).toBe('user-2');
+    expect(communityAuthStore.get().entitlementToken).toBe('');
+    expect(communityAuthStore.get().entitlement).toBeNull();
+    expect(communityAuthStore.get().entitlementStatus).toBe('none');
   });
 });

@@ -5,6 +5,6 @@
 
 JWT_SECRET="replace-with-at-least-32-bytes-random-hex-secret"
 ADMIN_API_KEY="replace-with-strong-random-admin-api-key"
-GOOGLE_CLIENT_ID="YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+GOOGLE_CLIENT_ID="575689730785-uvktknngjar62eglk9t7kkj48ijgg6k9.apps.googleusercontent.com"
 ENTITLEMENT_DAYS="14"
 CORS_ORIGIN="*"

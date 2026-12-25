@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-01-01"
 
 [vars]
-GOOGLE_CLIENT_ID = "your-google-oauth-client-id.apps.googleusercontent.com"
+GOOGLE_CLIENT_ID = "575689730785-uvktknngjar62eglk9t7kkj48ijgg6k9.apps.googleusercontent.com"
 ENTITLEMENT_DAYS = "14"
 
 [[d1_databases]]

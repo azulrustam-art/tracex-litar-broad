@@ -96,15 +96,18 @@ interface JwtPayloadLike {
 
 type FetchLike = typeof fetch;
 
+export const DEFAULT_AUTH_WORKER_URL = 'https://tracex-auth-worker.azulrustam.workers.dev';
+export const DEFAULT_GOOGLE_CLIENT_ID = '575689730785-uvktknngjar62eglk9t7kkj48ijgg6k9.apps.googleusercontent.com';
+
 const ENV_WORKER_URL =
-  typeof import.meta !== 'undefined' && typeof import.meta.env?.VITE_TRACEX_AUTH_WORKER_URL === 'string'
+  typeof import.meta !== 'undefined' && typeof import.meta.env?.VITE_TRACEX_AUTH_WORKER_URL === 'string' && import.meta.env.VITE_TRACEX_AUTH_WORKER_URL.trim()
     ? import.meta.env.VITE_TRACEX_AUTH_WORKER_URL.trim().replace(/\/+$/, '')
-    : '';
+    : DEFAULT_AUTH_WORKER_URL;
 
 const ENV_GOOGLE_CLIENT_ID =
-  typeof import.meta !== 'undefined' && typeof import.meta.env?.VITE_GOOGLE_CLIENT_ID === 'string'
+  typeof import.meta !== 'undefined' && typeof import.meta.env?.VITE_GOOGLE_CLIENT_ID === 'string' && import.meta.env.VITE_GOOGLE_CLIENT_ID.trim()
     ? import.meta.env.VITE_GOOGLE_CLIENT_ID.trim()
-    : '';
+    : DEFAULT_GOOGLE_CLIENT_ID;
 
 function normalizeWorkerUrl(url: string): string {
   return url.trim().replace(/\/+$/, '');
@@ -132,9 +135,11 @@ function loadConfig(): CommunityConfig {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<CommunityConfig>;
+    const savedWorkerUrl = typeof parsed.workerUrl === 'string' ? normalizeWorkerUrl(parsed.workerUrl) : '';
+    const savedClientId = typeof parsed.googleClientId === 'string' ? parsed.googleClientId.trim() : '';
     return {
-      workerUrl: typeof parsed.workerUrl === 'string' ? normalizeWorkerUrl(parsed.workerUrl) : defaults.workerUrl,
-      googleClientId: typeof parsed.googleClientId === 'string' ? parsed.googleClientId.trim() : defaults.googleClientId,
+      workerUrl: savedWorkerUrl || defaults.workerUrl,
+      googleClientId: savedClientId || defaults.googleClientId,
     };
   } catch {
     return defaults;
@@ -453,6 +458,9 @@ class CommunityAuthStore {
       return false;
     }
 
+    const entPayload = this.snap.entitlementToken ? decodeJwtPayload(this.snap.entitlementToken) : null;
+    const isDifferentUser = Boolean(entPayload?.sub && entPayload.sub !== res.data.user.id);
+
     this.emit(
       {
         busy: false,
@@ -460,6 +468,14 @@ class CommunityAuthStore {
         sessionToken: res.data.sessionToken,
         user: res.data.user,
         activeCoupon: res.data.activeCoupon ?? null,
+        ...(isDifferentUser
+          ? {
+              entitlementToken: '',
+              entitlement: null,
+              lastVerifiedAt: null,
+              entitlementStatus: 'none' as EntitlementStatus,
+            }
+          : {}),
       },
       true,
     );

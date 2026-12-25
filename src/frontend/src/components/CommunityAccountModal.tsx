@@ -141,6 +141,7 @@ export function CommunityAccountModal() {
   const [clientIdDraft, setClientIdDraft] = useState(auth.googleClientId);
   const [configSavedNotice, setConfigSavedNotice] = useState(false);
   const [gisUnavailable, setGisUnavailable] = useState(false);
+  const [gisReady, setGisReady] = useState(false);
   const [successNotice, setSuccessNotice] = useState('');
 
   useEffect(() => {
@@ -162,14 +163,17 @@ export function CommunityAccountModal() {
 
   useEffect(() => {
     if (!auth.modalOpen || auth.user || !auth.googleClientId) {
+      setGisReady(false);
       return undefined;
     }
     let alive = true;
     setGisUnavailable(false);
+    setGisReady(false);
     void loadGoogleIdentityScript().then((loaded) => {
       if (!alive) return;
       if (!loaded || !window.google?.accounts?.id) {
         setGisUnavailable(true);
+        setGisReady(false);
         return;
       }
       window.google.accounts.id.initialize({
@@ -189,6 +193,7 @@ export function CommunityAccountModal() {
           shape: 'rectangular',
           width: 280,
         });
+        setGisReady(true);
       }
     });
     return () => {
@@ -371,16 +376,18 @@ export function CommunityAccountModal() {
 
               <div className="community-google-wrap">
                 {auth.googleClientId && <div ref={gisContainerRef} className="community-gis-slot" />}
-                <button
-                  type="button"
-                  className="community-btn community-btn-primary"
-                  data-testid="community-google-signin-btn"
-                  disabled={auth.busy}
-                  onClick={handleGooglePrompt}
-                >
-                  <IconBrandGoogle size={15} />
-                  <span>{t('community.signin.button', 'Sign in with Google')}</span>
-                </button>
+                {!gisReady && (
+                  <button
+                    type="button"
+                    className="community-btn community-btn-primary"
+                    data-testid="community-google-signin-btn"
+                    disabled={auth.busy}
+                    onClick={handleGooglePrompt}
+                  >
+                    <IconBrandGoogle size={15} />
+                    <span>{t('community.signin.button', 'Sign in with Google')}</span>
+                  </button>
+                )}
               </div>
 
               {gisUnavailable && (
@@ -522,7 +529,7 @@ export function CommunityAccountModal() {
                   type="url"
                   className="community-input community-input-mono"
                   data-testid="community-worker-url-input"
-                  placeholder="https://tracex-auth-worker.example.workers.dev"
+                  placeholder="https://tracex-auth-worker.azulrustam.workers.dev"
                   value={workerDraft}
                   onChange={e => {
                     setWorkerDraft(e.target.value);
@@ -537,7 +544,7 @@ export function CommunityAccountModal() {
                   type="text"
                   className="community-input community-input-mono"
                   data-testid="community-google-client-id-input"
-                  placeholder="YOUR_CLIENT_ID.apps.googleusercontent.com"
+                  placeholder="575689730785-uvktknngjar62eglk9t7kkj48ijgg6k9.apps.googleusercontent.com"
                   value={clientIdDraft}
                   onChange={e => {
                     setClientIdDraft(e.target.value);
