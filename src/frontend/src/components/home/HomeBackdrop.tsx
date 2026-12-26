@@ -6,7 +6,8 @@ import { databankStore } from '../../store/databank-store';
 import { isLiteBuild } from '../../store/build-mode';
 import { fileInputRefs } from '../../store/file-inputs';
 import { boardStore } from '../../store/board-store';
-import { IconUpload } from '@tabler/icons-react';
+import { IconShieldCheck, IconUpload, IconUserCircle } from '@tabler/icons-react';
+import { communityAuthStore, useCommunityAuth } from '../../store/community-auth-store';
 import { pdfStore } from '../../store/pdf-store';
 import { updateStore } from '../../store/update-store';
 import { renderSettingsStore, type RenderSettings } from '../../store/render-settings';
@@ -1278,6 +1279,70 @@ function HomeThemeCard() {
   );
 }
 
+/**
+ * Prominent Community Account & Google Sign-In card at the top of the start
+ * page so users can immediately sign in, activate TX-PRO coupons, and manage
+ * their 1 PC + 1 Tablet/HP slots without hunting for the toolbar badge.
+ */
+function HomeCommunityAccountCard() {
+  const t = useT();
+  const auth = useCommunityAuth();
+  const isPro = auth.accountState === 'pro_active';
+  const isFree = auth.accountState === 'signed_in_free';
+
+  const statusText = isPro
+    ? t('community.state.pro', 'PRO Licensed')
+    : isFree
+      ? t('community.state.free', 'No Active License')
+      : t('community.home.loggedOut', 'Not signed in');
+
+  return (
+    <div
+      className={`ui-scale-full home-quality-card home-community-card ${isPro ? 'is-pro' : isFree ? 'is-free' : 'is-logged-out'}`}
+      data-testid="home-community-card"
+    >
+      <div className="ui-scale-full-label">
+        <span className="home-community-title">
+          {isPro ? <IconShieldCheck size={15} stroke={1.9} /> : <IconUserCircle size={15} stroke={1.85} />}
+          <span>{t('community.modal.title', 'TraceX Login')}</span>
+        </span>
+        <span className={`ui-scale-full-readout home-community-readout ${isPro ? 'is-pro' : ''}`}>
+          {statusText}
+        </span>
+      </div>
+      <div className="home-community-body">
+        <div className="ui-scale-full-hint home-community-desc">
+          {isPro ? (
+            <>
+              <strong translate="no">{auth.user?.email}</strong>
+              {' · '}
+              <span translate="no">
+                PC {auth.slots.desktop.used}/1 · HP {auth.slots.mobile.used}/1
+              </span>
+            </>
+          ) : isFree ? (
+            t('community.home.descFree', 'Signed in as {email}. Enter your TX-PRO license coupon to unlock PRO slots.', {
+              email: auth.user?.email ?? '',
+            })
+          ) : (
+            t('community.home.descLoggedOut', 'License & device activation — sign in with Google and enter your TX-PRO key (1 PC + 1 Tablet / Phone).')
+          )}
+        </div>
+        <button
+          type="button"
+          className="home-quality-btn active home-community-action-btn"
+          data-testid="home-community-open-btn"
+          onClick={() => communityAuthStore.openModal()}
+        >
+          {isPro || isFree
+            ? t('community.home.manageAccount', 'Manage License & Devices')
+            : t('community.home.openSignIn', 'Login / Activate License')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function HomeBackdrop() {
   // The tab count only — not the whole board snapshot, which re-rendered
   // this hidden page (and re-parsed its Markdown) on every board change.
@@ -1292,6 +1357,7 @@ export function HomeBackdrop() {
         <div className="home-backdrop-inner">
           <Banner />
           <div className="home-ui-scale-row">
+            <HomeCommunityAccountCard />
             <HomeThemeCard />
             <HomeLanguageCard />
             <InterfaceScaleSlider />

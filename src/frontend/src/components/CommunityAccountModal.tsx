@@ -130,19 +130,27 @@ export function CommunityAccountBadge() {
   const t = useT();
   const auth = useCommunityAuth();
   const status: EntitlementStatus = auth.entitlementStatus;
+  const stateClass =
+    auth.accountState === 'pro_active'
+      ? 'state-pro'
+      : auth.accountState === 'logged_out'
+        ? 'state-logged-out'
+        : 'state-free';
   const label =
     auth.accountState === 'pro_active'
       ? (auth.activeCoupon?.tier || t('community.badge.pro', 'PRO'))
-      : t('community.badge.label', 'Account');
+      : auth.accountState === 'logged_out'
+        ? t('community.badge.signIn', 'Login')
+        : t('community.badge.label', 'License');
 
   return (
     <button
       type="button"
-      className={`toolbar-btn toolbar-quiet toolbar-community-btn status-${status}`}
+      className={`toolbar-btn toolbar-quiet toolbar-community-btn status-${status} ${stateClass}`}
       data-testid="toolbar-community-btn"
       onClick={() => communityAuthStore.openModal()}
-      data-tooltip={t('community.badge.tooltip', 'Community account & coupon activation')}
-      aria-label={t('community.badge.tooltip', 'Community account & coupon activation')}
+      data-tooltip={t('community.badge.tooltip', 'TraceX Login — License & Device Activation')}
+      aria-label={t('community.badge.tooltip', 'TraceX Login — License & Device Activation')}
     >
       {auth.accountState === 'pro_active' ? (
         <IconShieldCheck size={15} stroke={1.9} />
@@ -297,10 +305,10 @@ export function CommunityAccountModal() {
     if (isProActive) {
       return auth.entitlementStatus === 'offline_grace'
         ? t('community.status.offlineGrace', 'Offline grace')
-        : t('community.state.pro', 'PRO Active');
+        : t('community.state.pro', 'PRO Licensed');
     }
     if (isSignedInFree) {
-      return t('community.state.free', 'Signed in (Free)');
+      return t('community.state.free', 'No Active License');
     }
     switch (auth.entitlementStatus) {
       case 'revoked': return t('community.status.revoked', 'Revoked');
@@ -343,7 +351,7 @@ export function CommunityAccountModal() {
     const ok = await communityAuthStore.redeemCoupon(couponInput);
     if (ok) {
       setCouponInput('');
-      setSuccessNotice(t('community.notice.redeemed', 'Coupon activated for this device.'));
+      setSuccessNotice(t('community.notice.redeemed', 'License activated for this device.'));
     }
   };
 
@@ -352,7 +360,7 @@ export function CommunityAccountModal() {
     setSuccessNotice('');
     const ok = await communityAuthStore.redeemCoupon(auth.activeCoupon.code);
     if (ok) {
-      setSuccessNotice(t('community.notice.redeemed', 'Coupon activated for this device.'));
+      setSuccessNotice(t('community.notice.redeemed', 'License activated for this device.'));
     }
   };
 
@@ -384,7 +392,7 @@ export function CommunityAccountModal() {
     setSuccessNotice('');
     const res = await communityAuthStore.verifyEntitlement();
     if (res === 'active') {
-      setSuccessNotice(t('community.notice.verified', 'Entitlement verified online.'));
+      setSuccessNotice(t('community.notice.verified', 'License verified online.'));
     } else if (res === 'offline_grace') {
       setSuccessNotice(t('community.notice.offlineGrace', 'Server unreachable — offline grace period active.'));
     }
@@ -497,13 +505,13 @@ export function CommunityAccountModal() {
         data-account-state={auth.accountState}
         role="dialog"
         aria-modal="true"
-        aria-label={t('community.modal.title', 'TraceX Community Account')}
+        aria-label={t('community.modal.title', 'TraceX Login')}
       >
         <div className="community-modal-header">
           <div className="community-modal-title-wrap">
             <div className="community-title-row">
               <span className="community-modal-title">
-                {t('community.modal.title', 'TraceX Community Account')}
+                {t('community.modal.title', 'TraceX Login')}
               </span>
               <span className="community-platform-chip" data-testid="community-platform-chip">
                 {isDesktopApp
@@ -511,6 +519,9 @@ export function CommunityAccountModal() {
                   : t('community.platform.web', 'WebApp')}
               </span>
             </div>
+            <span className="community-modal-subtitle" data-testid="community-modal-subtitle">
+              {t('community.modal.subtitle', 'License & Device Activation')}
+            </span>
             <span className="community-enterprise-tag" translate="no">
               PROFIXER MAJU ENTERPRISE
             </span>
@@ -553,17 +564,17 @@ export function CommunityAccountModal() {
           {isLoggedOut && (
             <section className="community-card" data-testid="community-state-logged-out">
               <h4 className="community-card-title">
-                {t('community.signin.heading', 'Sign in with Google')}
+                {t('community.signin.heading', 'Technician Sign-In')}
               </h4>
               <p className="community-muted">
                 {isDesktopApp
                   ? t(
                       'community.signin.desktopDesc',
-                      'Desktop app uses a secure local loopback callback in your system browser instead of file://.',
+                      'Desktop launcher opens your system browser via a secure local loopback callback instead of file://.',
                     )
                   : t(
                       'community.signin.desc',
-                      'Sign in with your Google account to bind activation coupons and sync your community entitlement.',
+                      'Sign in with Google to activate your TraceX license key and sync your PC & Mobile slots.',
                     )}
               </p>
 
@@ -702,7 +713,7 @@ export function CommunityAccountModal() {
               <section className="community-card">
                 <h4 className="community-card-title">
                   <IconKey size={14} />
-                  <span>{t('community.redeem.heading', 'Activate Coupon')}</span>
+                  <span>{t('community.redeem.heading', 'Activate License Coupon')}</span>
                 </h4>
                 <form className="community-redeem-form" onSubmit={e => void handleRedeem(e)}>
                   <input
@@ -728,7 +739,7 @@ export function CommunityAccountModal() {
                 {auth.activeCoupon?.code && (
                   <div className="community-existing-coupon-row">
                     <span className="community-muted">
-                      {t('community.coupon.activeLabel', 'Active coupon')}:{' '}
+                      {t('community.coupon.activeLabel', 'Active license')}:{' '}
                       <strong translate="no">{auth.activeCoupon.code}</strong>
                     </span>
                     <button
@@ -768,7 +779,7 @@ export function CommunityAccountModal() {
 
               <div className="community-coupon-summary" data-testid="community-active-coupon">
                 <div className="community-kv">
-                  <span>{t('community.coupon.activeLabel', 'Active coupon')}</span>
+                  <span>{t('community.coupon.activeLabel', 'Active license')}</span>
                   <strong translate="no">{auth.entitlement?.code ?? auth.activeCoupon?.code ?? '—'}</strong>
                 </div>
                 <div className="community-kv">
