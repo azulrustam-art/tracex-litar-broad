@@ -24,11 +24,19 @@
  * without creating cycles.
  */
 export function isLiteBuild(): boolean {
-  return import.meta.env.MODE === 'lite' || import.meta.env.MODE === 'offline';
+  return import.meta.env.MODE === 'lite' || import.meta.env.MODE === 'web' || import.meta.env.MODE === 'offline';
 }
 
 export function isOfflineBuild(): boolean {
   return import.meta.env.MODE === 'offline';
+}
+
+export function isWebBuild(): boolean {
+  return import.meta.env.MODE === 'web' || import.meta.env.MODE === 'lite';
+}
+
+export function isInstallerBuild(): boolean {
+  return import.meta.env.MODE === 'installer';
 }
 
 /** True when an HTTP backend serves this origin. False in the lite/offline

@@ -4,6 +4,10 @@
 # Node
 src/frontend/node_modules/
 src/frontend/dist/
+src/frontend/dist-lite/
+src/frontend/dist-offline/
+src/frontend/dist-web/
+src/frontend/dist-installer/
 src/frontend/dist-ssr/
 src/frontend/.vite/
 
@@ -43,6 +47,7 @@ desktop/node_modules/
 desktop/out/
 desktop/out-legacy/
 desktop/out-win/
+desktop/out-installer/
 desktop/webapp/
 desktop/bin/
 desktop/build-info.json

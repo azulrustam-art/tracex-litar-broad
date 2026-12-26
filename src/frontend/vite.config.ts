@@ -83,16 +83,20 @@ export default defineConfig(({ mode }) => {
   // Backend-free web builds (see docs/specs/2026-07-20-boardripper-web-
   // standalone-design.md). The mode IS the build type; app code reads it via
   // isLiteBuild()/isOfflineBuild() (store/build-mode.ts).
-  //   lite    → hosted static site (ripperdoc.de/boardripper/web) + PWA.
-  //   offline → single self-contained index.html that runs from file://
-  //             (downloadable, no server), packaged by vite-plugin-singlefile.
-  const lite = mode === 'lite';
+  //   web       → hosted WebApp build (dist-web/, PWA enabled, relative base).
+  //   installer → Electron desktop installer bundle (dist-installer/, no PWA, relative base).
+  //   lite      → hosted static site (ripperdoc.de/boardripper/web) + PWA.
+  //   offline   → single self-contained index.html that runs from file://
+  //               (downloadable, no server), packaged by vite-plugin-singlefile.
+  const web = mode === 'web';
+  const installer = mode === 'installer';
+  const lite = mode === 'lite' || web;
   const offline = mode === 'offline';
   const backendFree = lite || offline;
   return {
-    // Relative base: the lite build mounts at a sub-path AND a web.app root; the
-    // offline single-file runs from file://. The NAS/Electron build keeps '/'.
-    base: backendFree ? './' : '/',
+    // Relative base: the web/lite/installer builds mount under sub-paths or Electron;
+    // the offline single-file runs from file://. The NAS build keeps '/'.
+    base: backendFree || installer ? './' : '/',
     plugins: [
       react(),
       // Single-file offline bundle: inline JS/CSS and flatten dynamic imports
@@ -163,9 +167,17 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(pkg.version + (process.env.BR_VERSION_SUFFIX ?? '')),
     },
     build: {
-      // Separate output dirs so the backend-free bundles never collide with the
-      // NAS build (dist/), which the Go server embeds.
-      outDir: offline ? 'dist-offline' : lite ? 'dist-lite' : 'dist',
+      // Separate output dirs so web/lite/offline/installer bundles never collide
+      // with the NAS build (dist/), which the Go server embeds.
+      outDir: offline
+        ? 'dist-offline'
+        : installer
+          ? 'dist-installer'
+          : web
+            ? 'dist-web'
+            : lite
+              ? 'dist-lite'
+              : 'dist',
       // The browser floor, pinned. This is exactly what Vite 7's default
       // ('baseline-widely-available') resolves to today; Vite 8 will move
       // that default, and a floor that moves on a tooling bump is what the

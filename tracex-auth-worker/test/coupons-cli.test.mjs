@@ -71,6 +71,7 @@ test('buildExportQuery selects required columns, aliases notes AS note, and filt
   const allActive = buildExportQuery({ unredeemed: false });
   assert.match(allActive, /c\.status = 'ACTIVE'/);
   assert.match(allActive, /LEFT JOIN users u ON u\.id = c\.redeemed_by_user_id/);
+  assert.match(allActive, /d\.is_active = 1 AND d\.revoked_at IS NULL/);
   assert.match(allActive, /AS active_devices/);
   assert.match(allActive, /u\.email AS redeemed_by_email/);
   assert.match(allActive, /c\.notes AS note/);

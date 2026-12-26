@@ -70,4 +70,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return () => ipcRenderer.removeListener('update:state', listener);
     },
   },
+
+  // Community account desktop device identity & loopback Google sign-in
+  // (google-loopback-auth.js). Never uses file:// or embeds client secrets.
+  auth: {
+    getDeviceInfo: () => ipcRenderer.invoke('auth:device-info'),
+    startGoogleSignIn: (opts) => ipcRenderer.invoke('auth:google-loopback', opts),
+    cancelGoogleSignIn: () => ipcRenderer.invoke('auth:google-cancel'),
+  },
 });

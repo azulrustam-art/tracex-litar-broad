@@ -549,20 +549,25 @@
     "src": "3a36c818",
     "date": "2026-12-25"
   },
+  "community.actions.logoutShort": {
+    "state": "vetted",
+    "src": "dc1649a1",
+    "date": "2026-12-26"
+  },
   "community.actions.verify": {
     "state": "vetted",
     "src": "dbf64135",
-    "date": "2026-12-25"
-  },
-  "community.badge.active": {
-    "state": "vetted",
-    "src": "a733b809",
     "date": "2026-12-25"
   },
   "community.badge.label": {
     "state": "vetted",
     "src": "85dfa32c",
     "date": "2026-12-25"
+  },
+  "community.badge.pro": {
+    "state": "vetted",
+    "src": "f3b218b5",
+    "date": "2026-12-26"
   },
   "community.badge.tooltip": {
     "state": "vetted",
@@ -609,15 +614,15 @@
     "src": "c8214d35",
     "date": "2026-12-25"
   },
-  "community.coupon.none": {
-    "state": "vetted",
-    "src": "59b5ff20",
-    "date": "2026-12-25"
-  },
   "community.coupon.tierLabel": {
     "state": "vetted",
     "src": "5bd44ebe",
     "date": "2026-12-25"
+  },
+  "community.device.currentType": {
+    "state": "vetted",
+    "src": "9df7c8a9",
+    "date": "2026-12-26"
   },
   "community.device.label": {
     "state": "vetted",
@@ -654,6 +659,21 @@
     "src": "6f86a381",
     "date": "2026-12-25"
   },
+  "community.error.desktopAuthCancelled": {
+    "state": "vetted",
+    "src": "0cf7a177",
+    "date": "2026-12-26"
+  },
+  "community.error.desktopAuthTimeout": {
+    "state": "vetted",
+    "src": "13f8514d",
+    "date": "2026-12-26"
+  },
+  "community.error.desktopAuthUnavailable": {
+    "state": "vetted",
+    "src": "995ef96c",
+    "date": "2026-12-26"
+  },
   "community.error.deviceMismatch": {
     "state": "vetted",
     "src": "ed1160e4",
@@ -674,6 +694,11 @@
     "src": "04a1fe1a",
     "date": "2026-12-25"
   },
+  "community.error.invalidDeviceType": {
+    "state": "vetted",
+    "src": "5b98308d",
+    "date": "2026-12-26"
+  },
   "community.error.maxDevices": {
     "state": "vetted",
     "src": "7d6682f3",
@@ -688,6 +713,11 @@
     "state": "vetted",
     "src": "ca19b40e",
     "date": "2026-12-25"
+  },
+  "community.error.slotFull": {
+    "state": "vetted",
+    "src": "22136c46",
+    "date": "2026-12-26"
   },
   "community.error.workerMissing": {
     "state": "vetted",
@@ -719,10 +749,50 @@
     "src": "8ad04a2c",
     "date": "2026-12-25"
   },
+  "community.notice.slotReleased": {
+    "state": "vetted",
+    "src": "a2e3f189",
+    "date": "2026-12-26"
+  },
+  "community.notice.slotReleasedSelf": {
+    "state": "vetted",
+    "src": "e853cb3f",
+    "date": "2026-12-26"
+  },
+  "community.notice.slotsRefreshed": {
+    "state": "vetted",
+    "src": "6f4a94e8",
+    "date": "2026-12-26"
+  },
   "community.notice.verified": {
     "state": "vetted",
     "src": "1b88edb1",
     "date": "2026-12-25"
+  },
+  "community.platform.desktop": {
+    "state": "vetted",
+    "src": "0dd3c2ad",
+    "date": "2026-12-26"
+  },
+  "community.platform.web": {
+    "state": "vetted",
+    "src": "4dc4b88a",
+    "date": "2026-12-26"
+  },
+  "community.pro.activateThisDevice": {
+    "state": "vetted",
+    "src": "eac04d2c",
+    "date": "2026-12-26"
+  },
+  "community.pro.daysLeft": {
+    "state": "vetted",
+    "src": "179bce60",
+    "date": "2026-12-26"
+  },
+  "community.pro.graceMeta": {
+    "state": "vetted",
+    "src": "7456e2a2",
+    "date": "2026-12-26"
   },
   "community.redeem.button": {
     "state": "vetted",
@@ -734,20 +804,35 @@
     "src": "dd5fe6da",
     "date": "2026-12-25"
   },
-  "community.redeem.signinFirst": {
-    "state": "vetted",
-    "src": "2ea16406",
-    "date": "2026-12-25"
-  },
   "community.signin.button": {
     "state": "vetted",
     "src": "4a0b7281",
     "date": "2026-12-25"
   },
+  "community.signin.cancelDesktop": {
+    "state": "vetted",
+    "src": "e5bd7533",
+    "date": "2026-12-26"
+  },
   "community.signin.desc": {
     "state": "vetted",
     "src": "869cf2ee",
     "date": "2026-12-25"
+  },
+  "community.signin.desktopButton": {
+    "state": "vetted",
+    "src": "32077bd4",
+    "date": "2026-12-26"
+  },
+  "community.signin.desktopDesc": {
+    "state": "vetted",
+    "src": "4595ad1e",
+    "date": "2026-12-26"
+  },
+  "community.signin.desktopHint": {
+    "state": "vetted",
+    "src": "c6ce4c07",
+    "date": "2026-12-26"
   },
   "community.signin.gisUnavailable": {
     "state": "vetted",
@@ -779,10 +864,70 @@
     "src": "71a991c9",
     "date": "2026-12-25"
   },
-  "community.status.active": {
+  "community.slots.activeCount": {
     "state": "vetted",
-    "src": "a733b809",
-    "date": "2026-12-25"
+    "src": "886a1e20",
+    "date": "2026-12-26"
+  },
+  "community.slots.desktopTitle": {
+    "state": "vetted",
+    "src": "0fd8848d",
+    "date": "2026-12-26"
+  },
+  "community.slots.emptyCount": {
+    "state": "vetted",
+    "src": "e0c767d7",
+    "date": "2026-12-26"
+  },
+  "community.slots.emptyDesc": {
+    "state": "vetted",
+    "src": "75ef81da",
+    "date": "2026-12-26"
+  },
+  "community.slots.heading": {
+    "state": "vetted",
+    "src": "ef2aef11",
+    "date": "2026-12-26"
+  },
+  "community.slots.lastSeen": {
+    "state": "vetted",
+    "src": "56462f81",
+    "date": "2026-12-26"
+  },
+  "community.slots.mobileTitle": {
+    "state": "vetted",
+    "src": "4d0b1459",
+    "date": "2026-12-26"
+  },
+  "community.slots.refresh": {
+    "state": "vetted",
+    "src": "56e3badc",
+    "date": "2026-12-26"
+  },
+  "community.slots.release": {
+    "state": "vetted",
+    "src": "964ecb88",
+    "date": "2026-12-26"
+  },
+  "community.slots.releasing": {
+    "state": "vetted",
+    "src": "cf9bff11",
+    "date": "2026-12-26"
+  },
+  "community.slots.thisDevice": {
+    "state": "vetted",
+    "src": "fa5a6dd9",
+    "date": "2026-12-26"
+  },
+  "community.state.free": {
+    "state": "vetted",
+    "src": "bcae3882",
+    "date": "2026-12-26"
+  },
+  "community.state.pro": {
+    "state": "vetted",
+    "src": "2d95ef33",
+    "date": "2026-12-26"
   },
   "community.status.expired": {
     "state": "vetted",

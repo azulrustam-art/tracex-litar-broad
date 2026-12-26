@@ -129,7 +129,7 @@ export function buildExportQuery({ unredeemed = false } = {}) {
     '  c.code,',
     '  c.tier,',
     '  c.max_devices,',
-    '  (SELECT COUNT(*) FROM device_activations d WHERE d.coupon_id = c.id AND d.revoked_at IS NULL) AS active_devices,',
+    '  (SELECT COUNT(*) FROM device_activations d WHERE d.coupon_id = c.id AND d.is_active = 1 AND d.revoked_at IS NULL) AS active_devices,',
     '  c.status,',
     '  c.expires_at,',
     '  u.email AS redeemed_by_email,',

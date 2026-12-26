@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_FP_STORAGE_KEY, getOrCreateDeviceFingerprint } from '../lib/device-fingerprint';
 import {
   AUTH_STORAGE_KEY,
@@ -7,6 +7,7 @@ import {
   DEFAULT_GOOGLE_CLIENT_ID,
   DEFAULT_GRACE_PERIOD_DAYS,
   communityAuthStore,
+  createEmptySlots,
   evaluateOfflineGrace,
 } from './community-auth-store';
 
@@ -40,6 +41,11 @@ describe('communityAuthStore', () => {
     communityAuthStore.resetForTests();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.stubGlobal('localStorage', localStorageMock);
+  });
+
   it('creates a stable 64-char SHA-256 deviceFingerprint persisted separately from auth session', async () => {
     const fp1 = await getOrCreateDeviceFingerprint();
     const fp2 = await getOrCreateDeviceFingerprint();
@@ -51,18 +57,48 @@ describe('communityAuthStore', () => {
     expect(localStorage.getItem(DEVICE_FP_STORAGE_KEY)).toBe(fp1);
   });
 
-  it('runs login -> redeem -> simulated refresh -> verify keeping status active', async () => {
+  it('transitions logged_out -> signed_in_free -> pro_active and keeps status after refresh', async () => {
+    expect(communityAuthStore.get().accountState).toBe('logged_out');
+
     const nowSec = Math.floor(Date.now() / 1000);
+    const deviceId = await getOrCreateDeviceFingerprint();
     const entJwt = makeFakeJwt({
       sub: 'user-1',
       type: 'entitlement',
       couponId: 'cp-1',
       code: 'TX-PRO-AAAA-BBBB',
       tier: 'PRO',
-      deviceFingerprint: await getOrCreateDeviceFingerprint(),
+      deviceFingerprint: deviceId,
+      deviceId,
+      deviceType: 'desktop',
       iat: nowSec,
       exp: nowSec + 14 * 86400,
     });
+
+    const activeSlots = {
+      desktop: {
+        deviceType: 'desktop' as const,
+        limit: 1,
+        used: 1,
+        isActive: true,
+        device: {
+          id: 'd1',
+          deviceId,
+          deviceType: 'desktop' as const,
+          deviceLabel: 'Bench PC',
+          lastSeenAt: new Date().toISOString(),
+        },
+      },
+      mobile: {
+        deviceType: 'mobile' as const,
+        limit: 1,
+        used: 0,
+        isActive: false,
+        device: null,
+      },
+      totalActive: 1,
+      totalLimit: 2,
+    };
 
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -72,6 +108,7 @@ describe('communityAuthStore', () => {
           sessionToken: 'sess-tok-1',
           user: { id: 'user-1', email: 'tech@profixer.my', name: 'Tech One' },
           activeCoupon: null,
+          slots: createEmptySlots(),
         });
       }
       if (url.endsWith('/coupons/redeem')) {
@@ -83,11 +120,16 @@ describe('communityAuthStore', () => {
             couponId: 'cp-1',
             code: 'TX-PRO-AAAA-BBBB',
             tier: 'PRO',
-            deviceFingerprint: await getOrCreateDeviceFingerprint(),
+            deviceFingerprint: deviceId,
+            deviceId,
+            deviceType: 'desktop',
+            deviceLabel: 'Bench PC',
             maxDevices: 2,
             activeDevices: 1,
             expiresAt: new Date((nowSec + 14 * 86400) * 1000).toISOString(),
+            daysRemaining: 14,
           },
+          slots: activeSlots,
         });
       }
       if (url.endsWith('/entitlement/verify')) {
@@ -99,10 +141,14 @@ describe('communityAuthStore', () => {
             couponId: 'cp-1',
             code: 'TX-PRO-AAAA-BBBB',
             tier: 'PRO',
-            deviceFingerprint: await getOrCreateDeviceFingerprint(),
+            deviceFingerprint: deviceId,
+            deviceId,
+            deviceType: 'desktop',
             maxDevices: 2,
             expiresAt: new Date((nowSec + 14 * 86400) * 1000).toISOString(),
+            daysRemaining: 14,
           },
+          slots: activeSlots,
         });
       }
       return makeResponse(404, { ok: false, error: 'NOT_FOUND' });
@@ -113,19 +159,169 @@ describe('communityAuthStore', () => {
 
     expect(await communityAuthStore.signInWithGoogleIdToken('google-id-tok')).toBe(true);
     expect(communityAuthStore.get().user?.email).toBe('tech@profixer.my');
+    expect(communityAuthStore.get().accountState).toBe('signed_in_free');
 
     expect(await communityAuthStore.redeemCoupon('tx-pro-aaaa-bbbb')).toBe(true);
+    expect(communityAuthStore.get().accountState).toBe('pro_active');
     expect(communityAuthStore.get().entitlementStatus).toBe('active');
+    expect(communityAuthStore.get().slots.desktop.used).toBe(1);
     expect(communityAuthStore.get().gracePeriodDays).toBe(DEFAULT_GRACE_PERIOD_DAYS);
 
     // Simulate full browser refresh by reloading purely from localStorage.
     communityAuthStore.reloadFromStorage();
     expect(communityAuthStore.get().sessionToken).toBe('sess-tok-1');
     expect(communityAuthStore.get().entitlementToken).toBe(entJwt);
+    expect(communityAuthStore.get().accountState).toBe('pro_active');
 
     const status = await communityAuthStore.verifyEntitlement();
     expect(status).toBe('active');
     expect(communityAuthStore.get().activeCoupon?.code).toBe('TX-PRO-AAAA-BBBB');
+  });
+
+  it('handles 403 SLOT_FULL by hydrating slots and allows releasing current or other slot', async () => {
+    const deviceId = await getOrCreateDeviceFingerprint();
+    const otherPcSlot = {
+      id: 'd-old',
+      deviceId: 'old-pc-fp',
+      deviceType: 'desktop' as const,
+      deviceLabel: 'Old Counter PC',
+    };
+    const mobileSlot = {
+      id: 'd-mob',
+      deviceId: 'my-phone-fp',
+      deviceType: 'mobile' as const,
+      deviceLabel: 'Pixel 9',
+    };
+
+    communityAuthStore.setConfig({ workerUrl: 'https://auth.example.workers.dev' });
+    communityAuthStore.setFetchForTests(
+      (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/auth/google')) {
+          return makeResponse(200, {
+            ok: true,
+            sessionToken: 'sess-slot',
+            user: { id: 'u1', email: 'slot@profixer.my' },
+            activeCoupon: { id: 'cp-1', code: 'TX-PRO-1234-5678', tier: 'PRO', maxDevices: 2 },
+            slots: createEmptySlots(),
+          });
+        }
+        if (url.endsWith('/coupons/redeem')) {
+          return makeResponse(403, {
+            ok: false,
+            error: 'SLOT_FULL',
+            deviceType: 'desktop',
+            occupiedSlot: otherPcSlot,
+            slots: {
+              desktop: { deviceType: 'desktop', limit: 1, used: 1, isActive: true, device: otherPcSlot },
+              mobile: { deviceType: 'mobile', limit: 1, used: 1, isActive: true, device: mobileSlot },
+              totalActive: 2,
+              totalLimit: 2,
+            },
+          });
+        }
+        if (url.endsWith('/devices/release')) {
+          return makeResponse(200, {
+            ok: true,
+            releasedCount: 1,
+            releasedDeviceType: 'desktop',
+            releasedDeviceIds: ['old-pc-fp'],
+            activeCoupon: { id: 'cp-1', code: 'TX-PRO-1234-5678', tier: 'PRO', maxDevices: 2 },
+            slots: {
+              desktop: { deviceType: 'desktop', limit: 1, used: 0, isActive: false, device: null },
+              mobile: { deviceType: 'mobile', limit: 1, used: 1, isActive: true, device: mobileSlot },
+              totalActive: 1,
+              totalLimit: 2,
+            },
+          });
+        }
+        return makeResponse(404, { ok: false, error: 'NOT_FOUND' });
+      }) as unknown as typeof fetch,
+    );
+
+    await communityAuthStore.signInWithGoogleIdToken('tok');
+    expect(await communityAuthStore.redeemCoupon('TX-PRO-1234-5678')).toBe(false);
+    expect(communityAuthStore.get().error?.code).toBe('SLOT_FULL');
+    expect(communityAuthStore.get().error?.occupiedSlot?.deviceLabel).toBe('Old Counter PC');
+    expect(communityAuthStore.get().slots.desktop.used).toBe(1);
+    expect(communityAuthStore.get().slots.mobile.used).toBe(1);
+
+    // Release the occupied desktop slot
+    expect(await communityAuthStore.releaseDeviceSlot('desktop')).toBe(true);
+    expect(communityAuthStore.get().slots.desktop.used).toBe(0);
+    expect(communityAuthStore.get().slots.mobile.used).toBe(1);
+
+    // Releasing the current device itself drops back to signed_in_free
+    const nowSec = Math.floor(Date.now() / 1000);
+    localStorage.setItem(
+      AUTH_STORAGE_KEY,
+      JSON.stringify({
+        sessionToken: 'sess-self',
+        entitlementToken: makeFakeJwt({ sub: 'u1', type: 'entitlement', deviceId, deviceType: 'desktop', exp: nowSec + 86400 }),
+        gracePeriodDays: 14,
+        user: { id: 'u1', email: 'slot@profixer.my' },
+        activeCoupon: { id: 'cp-1', code: 'TX-PRO-1234-5678', tier: 'PRO', maxDevices: 2 },
+        entitlement: { userId: 'u1', couponId: 'cp-1', code: 'TX-PRO-1234-5678', tier: 'PRO', deviceFingerprint: deviceId, deviceId, deviceType: 'desktop', maxDevices: 2, expiresAt: new Date((nowSec + 86400) * 1000).toISOString() },
+        slots: createEmptySlots(),
+        lastVerifiedAt: new Date().toISOString(),
+      }),
+    );
+    communityAuthStore.reloadFromStorage();
+    await communityAuthStore.initDeviceIdentity();
+    communityAuthStore.setFetchForTests(
+      (async () =>
+        makeResponse(200, {
+          ok: true,
+          releasedCount: 1,
+          releasedDeviceType: 'desktop',
+          releasedDeviceIds: [deviceId],
+          activeCoupon: { id: 'cp-1', code: 'TX-PRO-1234-5678', tier: 'PRO', maxDevices: 2 },
+          slots: createEmptySlots(),
+        })) as unknown as typeof fetch,
+    );
+    expect(await communityAuthStore.releaseDeviceSlot('desktop')).toBe(true);
+    expect(communityAuthStore.get().entitlementToken).toBe('');
+    expect(communityAuthStore.get().accountState).toBe('signed_in_free');
+  });
+
+  it('supports desktop loopback Google sign-in via electronAPI.auth bridge', async () => {
+    const startGoogleSignIn = vi.fn(async () => ({
+      ok: true,
+      idToken: 'loopback-id-tok',
+      loopbackOrigin: 'http://localhost:47821',
+    }));
+    vi.stubGlobal('window', {
+      electronAPI: {
+        auth: {
+          getDeviceInfo: vi.fn(async () => ({
+            deviceId: 'b'.repeat(64),
+            deviceType: 'desktop' as const,
+            deviceLabel: 'TraceX Desktop (Windows)',
+          })),
+          startGoogleSignIn,
+          cancelGoogleSignIn: vi.fn(async () => true),
+        },
+      },
+    });
+    communityAuthStore.resetForTests();
+    communityAuthStore.setConfig({ workerUrl: 'https://auth.example.workers.dev' });
+    communityAuthStore.setFetchForTests(
+      (async () =>
+        makeResponse(200, {
+          ok: true,
+          sessionToken: 'sess-desk',
+          user: { id: 'u-desk', email: 'desk@profixer.my' },
+          activeCoupon: null,
+          slots: createEmptySlots(),
+        })) as unknown as typeof fetch,
+    );
+
+    expect(await communityAuthStore.signInWithDesktopLoopback()).toBe(true);
+    expect(startGoogleSignIn).toHaveBeenCalledTimes(1);
+    expect(communityAuthStore.get().runtime).toBe('desktop');
+    expect(communityAuthStore.get().deviceType).toBe('desktop');
+    expect(communityAuthStore.get().deviceId).toBe('b'.repeat(64));
+    expect(communityAuthStore.get().accountState).toBe('signed_in_free');
   });
 
   it('maps 403 and 409 coupon errors cleanly', async () => {
@@ -135,6 +331,7 @@ describe('communityAuthStore', () => {
       [403, 'COUPON_REVOKED'],
       [403, 'COUPON_EXPIRED'],
       [403, 'MAX_DEVICES_REACHED'],
+      [403, 'SLOT_FULL'],
       [409, 'COUPON_ALREADY_REDEEMED'],
     ];
 
@@ -229,6 +426,8 @@ describe('communityAuthStore', () => {
     expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(DEVICE_FP_STORAGE_KEY)).toBe(fp);
     expect(localStorage.getItem('tracex-unrelated-note')).toBe('keep-me');
+    expect(communityAuthStore.get().accountState).toBe('logged_out');
+    expect(communityAuthStore.get().slots.totalActive).toBe(0);
   });
 
   it('uses production Worker URL and Google Client ID defaults and clears stale entitlement on account switch', async () => {
@@ -257,6 +456,12 @@ describe('communityAuthStore', () => {
         user: { id: 'user-1', email: 'u1@profixer.my' },
         activeCoupon: { id: 'cp-1', code: 'TX-PRO-AAAA-BBBB', tier: 'PRO', maxDevices: 2 },
         entitlement: { userId: 'user-1', couponId: 'cp-1', code: 'TX-PRO-AAAA-BBBB', tier: 'PRO', deviceFingerprint: 'fp', maxDevices: 2, expiresAt: new Date((nowSec + 14 * 86400) * 1000).toISOString() },
+        slots: {
+          desktop: { deviceType: 'desktop', limit: 1, used: 1, isActive: true, device: { id: 'x', deviceId: 'fp', deviceType: 'desktop', deviceLabel: 'Old PC' } },
+          mobile: { deviceType: 'mobile', limit: 1, used: 0, isActive: false, device: null },
+          totalActive: 1,
+          totalLimit: 2,
+        },
         lastVerifiedAt: new Date().toISOString(),
       }),
     );
@@ -272,6 +477,7 @@ describe('communityAuthStore', () => {
           sessionToken: 'sess-u2',
           user: { id: 'user-2', email: 'u2@profixer.my' },
           activeCoupon: null,
+          slots: createEmptySlots(),
         })) as unknown as typeof fetch,
     );
 
@@ -280,5 +486,7 @@ describe('communityAuthStore', () => {
     expect(communityAuthStore.get().entitlementToken).toBe('');
     expect(communityAuthStore.get().entitlement).toBeNull();
     expect(communityAuthStore.get().entitlementStatus).toBe('none');
+    expect(communityAuthStore.get().slots.totalActive).toBe(0);
+    expect(communityAuthStore.get().accountState).toBe('signed_in_free');
   });
 });

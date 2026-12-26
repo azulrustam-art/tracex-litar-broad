@@ -13,6 +13,11 @@ const {
   enableMcpConfig,
   stopBackend,
 } = require('./backend-sidecar');
+const {
+  getOrCreateDesktopDeviceInfo,
+  startLoopbackGoogleAuth,
+  cancelLoopbackGoogleAuth,
+} = require('./google-loopback-auth');
 
 // The running backend sidecar, or null. { proc, port }.
 let currentBackend = null;
@@ -825,6 +830,25 @@ ipcMain.handle('update:reveal', () => {
   if (p && fs.existsSync(p)) shell.showItemInFolder(p);
 });
 
+// ── Community account desktop device identity & loopback Google sign-in ──
+ipcMain.handle('auth:device-info', () => getOrCreateDesktopDeviceInfo({ loadSettings, saveSettings }));
+ipcMain.handle('auth:google-loopback', async (_event, opts) =>
+  startLoopbackGoogleAuth({
+    clientId: String(opts?.clientId || '').trim(),
+    openExternal: (url) => shell.openExternal(url),
+    onFocusWindow: () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.focus();
+      }
+    },
+  }),
+);
+ipcMain.handle('auth:google-cancel', () => {
+  cancelLoopbackGoogleAuth();
+  return true;
+});
+
 app.on('will-quit', () => {
   updater.applyOnQuit({ relaunch: relaunchAfterQuit });
 });
@@ -843,6 +867,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  cancelLoopbackGoogleAuth();
   stopCurrentBackend();
 });
 

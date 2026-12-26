@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:web": "tsc -b && vite build --mode web",
+    "build:installer": "tsc -b && vite build --mode installer --base ./",
     "build:lite": "tsc -b && vite build --mode lite",
     "build:offline": "tsc -b && vite build --mode offline && node scripts/pack-offline.mjs",
     "preview:lite": "vite preview --mode lite",

@@ -32,9 +32,13 @@ CREATE TABLE IF NOT EXISTS device_activations (
   coupon_id TEXT NOT NULL REFERENCES activation_coupons(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   device_fingerprint TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  device_type TEXT NOT NULL DEFAULT 'desktop' CHECK (device_type IN ('desktop', 'mobile')),
   device_name TEXT,
+  device_label TEXT,
   activated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   last_seen_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   revoked_at TEXT,
   UNIQUE(coupon_id, device_fingerprint)
 );
@@ -45,3 +49,5 @@ CREATE INDEX IF NOT EXISTS idx_coupons_code ON activation_coupons(code);
 CREATE INDEX IF NOT EXISTS idx_coupons_redeemed_by ON activation_coupons(redeemed_by_user_id);
 CREATE INDEX IF NOT EXISTS idx_device_activations_coupon ON device_activations(coupon_id);
 CREATE INDEX IF NOT EXISTS idx_device_activations_user ON device_activations(user_id);
+CREATE INDEX IF NOT EXISTS idx_device_activations_user_slot ON device_activations(user_id, device_type, is_active);
+CREATE INDEX IF NOT EXISTS idx_device_activations_user_device ON device_activations(user_id, device_id);

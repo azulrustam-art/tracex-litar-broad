@@ -45,6 +45,24 @@ interface ElectronAPI {
     reveal: () => Promise<void>;
     onState: (callback: (state: DesktopUpdateStateShape) => void) => () => void;
   };
+
+  // Community account desktop device identity & loopback Google sign-in
+  // (see desktop/google-loopback-auth.js)
+  auth?: {
+    getDeviceInfo: () => Promise<{
+      deviceId: string;
+      deviceType: 'desktop';
+      deviceLabel: string;
+    }>;
+    startGoogleSignIn: (opts: { clientId: string }) => Promise<{
+      ok: boolean;
+      idToken?: string;
+      loopbackOrigin?: string;
+      error?: string;
+      detail?: string;
+    }>;
+    cancelGoogleSignIn: () => Promise<boolean>;
+  };
 }
 
 /** desktop/updater.js state, pushed over `update:state`. */

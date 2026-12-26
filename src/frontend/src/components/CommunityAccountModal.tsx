@@ -2,28 +2,42 @@
  * Community Google Sign-In & Coupon Activation modal for TraceX Litar Broad
  * (PROFIXER MAJU ENTERPRISE).
  *
+ * Implements 3 explicit UI states:
+ *   1. `logged_out`     — Google Sign-In (inline GIS on WebApp, loopback system
+ *                         browser on Electron desktop; never `file://`)
+ *   2. `signed_in_free` — Email profile, Sign out, TX-PRO-... coupon activation
+ *   3. `pro_active`     — PRO badge, remaining days, and 2 device slot cards
+ *                         (PC / Desktop + Tablet / Phone) with Release Slot
+ *
  * Connects to `tracex-auth-worker` (`POST /auth/google`, `POST /coupons/redeem`,
- * `POST /entitlement/verify`). Completely isolated from the board viewer and
- * `isolateBoardview: true`, and never clears `tracex_db` or library files on logout.
+ * `POST /entitlement/verify`, `GET /devices/status`, `POST /devices/release`).
+ * Completely isolated from the board viewer (`isolateBoardview: true`) and never
+ * clears `tracex_db` or library files on logout.
  */
 import { useEffect, useRef, useState } from 'react';
 import {
   IconAlertTriangle,
   IconBrandGoogle,
   IconCheck,
+  IconDeviceDesktop,
+  IconDeviceMobile,
   IconKey,
   IconLogout,
   IconRefresh,
   IconSettings,
   IconShieldCheck,
+  IconTrash,
   IconUserCircle,
   IconX,
 } from '@tabler/icons-react';
 import { useT } from '../i18n/react';
+import { platformAdapter, type DeviceSlotType } from '../lib/platform-adapter';
 import {
   communityAuthStore,
+  computeDaysRemaining,
   useCommunityAuth,
   type CommunityErrorInfo,
+  type DeviceSlotSummary,
   type EntitlementStatus,
 } from '../store/community-auth-store';
 
@@ -90,6 +104,18 @@ function formatDate(iso: string | null | undefined): string {
   return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 function shortFingerprint(fp: string): string {
   if (!fp) return '…';
   if (fp.length <= 16) return fp;
@@ -105,8 +131,8 @@ export function CommunityAccountBadge() {
   const auth = useCommunityAuth();
   const status: EntitlementStatus = auth.entitlementStatus;
   const label =
-    status === 'active' || status === 'offline_grace'
-      ? (auth.activeCoupon?.tier || t('community.badge.active', 'Active'))
+    auth.accountState === 'pro_active'
+      ? (auth.activeCoupon?.tier || t('community.badge.pro', 'PRO'))
       : t('community.badge.label', 'Account');
 
   return (
@@ -118,7 +144,7 @@ export function CommunityAccountBadge() {
       data-tooltip={t('community.badge.tooltip', 'Community account & coupon activation')}
       aria-label={t('community.badge.tooltip', 'Community account & coupon activation')}
     >
-      {status === 'active' || status === 'offline_grace' ? (
+      {auth.accountState === 'pro_active' ? (
         <IconShieldCheck size={15} stroke={1.9} />
       ) : (
         <IconUserCircle size={15} stroke={1.85} />
@@ -144,6 +170,12 @@ export function CommunityAccountModal() {
   const [gisReady, setGisReady] = useState(false);
   const [successNotice, setSuccessNotice] = useState('');
 
+  const inlineGisAllowed = platformAdapter.canUseInlineGis();
+  const isDesktopApp = auth.runtime === 'desktop' || !inlineGisAllowed;
+  const isLoggedOut = auth.accountState === 'logged_out';
+  const isSignedInFree = auth.accountState === 'signed_in_free';
+  const isProActive = auth.accountState === 'pro_active';
+
   useEffect(() => {
     if (!auth.modalOpen) return;
     setWorkerDraft(auth.workerUrl);
@@ -162,7 +194,7 @@ export function CommunityAccountModal() {
   }, [auth.modalOpen]);
 
   useEffect(() => {
-    if (!auth.modalOpen || auth.user || !auth.googleClientId) {
+    if (!auth.modalOpen || !isLoggedOut || !inlineGisAllowed || !auth.googleClientId) {
       setGisReady(false);
       return undefined;
     }
@@ -199,9 +231,14 @@ export function CommunityAccountModal() {
     return () => {
       alive = false;
     };
-  }, [auth.modalOpen, auth.user, auth.googleClientId]);
+  }, [auth.modalOpen, isLoggedOut, inlineGisAllowed, auth.googleClientId]);
 
   if (!auth.modalOpen) return null;
+
+  const slotDisplayName = (slotType: DeviceSlotType): string =>
+    slotType === 'mobile'
+      ? t('community.slots.mobileTitle', 'Tablet / Phone')
+      : t('community.slots.desktopTitle', 'PC / Desktop');
 
   const formatErrorMessage = (err: CommunityErrorInfo): string => {
     switch (err.code) {
@@ -212,6 +249,12 @@ export function CommunityAccountModal() {
       case 'INVALID_GOOGLE_ID_TOKEN':
       case 'GOOGLE_TOKEN_CLAIMS_INVALID':
         return t('community.error.googleTokenInvalid', 'Google sign-in token could not be verified.');
+      case 'DESKTOP_AUTH_CANCELLED':
+        return t('community.error.desktopAuthCancelled', 'Google sign-in in the system browser was cancelled.');
+      case 'DESKTOP_AUTH_TIMEOUT':
+        return t('community.error.desktopAuthTimeout', 'Desktop Google sign-in timed out. Please try again.');
+      case 'DESKTOP_AUTH_UNAVAILABLE':
+        return t('community.error.desktopAuthUnavailable', 'Desktop loopback sign-in bridge is unavailable. Use the staging ID token option below.');
       case 'SESSION_TOKEN_REQUIRED':
       case 'INVALID_SESSION_TOKEN':
       case 'USER_NOT_FOUND':
@@ -228,6 +271,17 @@ export function CommunityAccountModal() {
         return t('community.error.couponExpired', 'HTTP 403: This coupon or entitlement has expired.');
       case 'MAX_DEVICES_REACHED':
         return t('community.error.maxDevices', 'HTTP 403: Maximum device limit reached for this coupon.');
+      case 'SLOT_FULL': {
+        const slot = slotDisplayName(err.deviceType || auth.deviceType);
+        const label = err.occupiedSlot?.deviceLabel || slot;
+        return t(
+          'community.error.slotFull',
+          'HTTP 403: The {slot} slot is already in use by {label}. Release that slot below to activate this device.',
+          { slot, label },
+        );
+      }
+      case 'INVALID_DEVICE_TYPE':
+        return t('community.error.invalidDeviceType', 'Invalid device category requested.');
       case 'DEVICE_MISMATCH':
         return t('community.error.deviceMismatch', 'HTTP 403: This token belongs to a different device fingerprint.');
       case 'COUPON_ALREADY_REDEEMED':
@@ -239,10 +293,16 @@ export function CommunityAccountModal() {
     }
   };
 
-  const statusLabel = (s: EntitlementStatus): string => {
-    switch (s) {
-      case 'active': return t('community.status.active', 'Active');
-      case 'offline_grace': return t('community.status.offlineGrace', 'Offline grace');
+  const statusPillText = (): string => {
+    if (isProActive) {
+      return auth.entitlementStatus === 'offline_grace'
+        ? t('community.status.offlineGrace', 'Offline grace')
+        : t('community.state.pro', 'PRO Active');
+    }
+    if (isSignedInFree) {
+      return t('community.state.free', 'Signed in (Free)');
+    }
+    switch (auth.entitlementStatus) {
       case 'revoked': return t('community.status.revoked', 'Revoked');
       case 'expired': return t('community.status.expired', 'Expired');
       default: return t('community.status.none', 'Not active');
@@ -262,6 +322,11 @@ export function CommunityAccountModal() {
     }
   };
 
+  const handleDesktopLoopbackSignIn = async () => {
+    setSuccessNotice('');
+    await communityAuthStore.signInWithDesktopLoopback();
+  };
+
   const handleManualSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setSuccessNotice('');
@@ -279,6 +344,39 @@ export function CommunityAccountModal() {
     if (ok) {
       setCouponInput('');
       setSuccessNotice(t('community.notice.redeemed', 'Coupon activated for this device.'));
+    }
+  };
+
+  const handleActivateExistingCoupon = async () => {
+    if (!auth.activeCoupon?.code) return;
+    setSuccessNotice('');
+    const ok = await communityAuthStore.redeemCoupon(auth.activeCoupon.code);
+    if (ok) {
+      setSuccessNotice(t('community.notice.redeemed', 'Coupon activated for this device.'));
+    }
+  };
+
+  const handleReleaseSlot = async (slotType: DeviceSlotType) => {
+    setSuccessNotice('');
+    const wasThisDevice =
+      slotType === auth.deviceType &&
+      (auth.slots[slotType].device?.deviceId === auth.deviceId || auth.entitlement?.deviceType === slotType);
+    const ok = await communityAuthStore.releaseDeviceSlot(slotType);
+    if (ok) {
+      const slot = slotDisplayName(slotType);
+      setSuccessNotice(
+        wasThisDevice
+          ? t('community.notice.slotReleasedSelf', '{slot} slot released. This device is now signed in as free.', { slot })
+          : t('community.notice.slotReleased', '{slot} slot released.', { slot }),
+      );
+    }
+  };
+
+  const handleRefreshSlots = async () => {
+    setSuccessNotice('');
+    const res = await communityAuthStore.fetchDeviceStatus();
+    if (res) {
+      setSuccessNotice(t('community.notice.slotsRefreshed', 'Device slots refreshed.'));
     }
   };
 
@@ -307,6 +405,84 @@ export function CommunityAccountModal() {
     communityAuthStore.logoutClearSession();
   };
 
+  const validUntilIso = auth.entitlement?.expiresAt ?? auth.activeCoupon?.expiresAt ?? null;
+  const daysRemaining =
+    auth.entitlement?.daysRemaining ??
+    auth.activeCoupon?.daysRemaining ??
+    computeDaysRemaining(validUntilIso);
+
+  const shouldShowSlotsCard =
+    isProActive ||
+    auth.slots.totalActive > 0 ||
+    Boolean(auth.activeCoupon) ||
+    auth.error?.code === 'SLOT_FULL';
+
+  const renderSlotCard = (slot: DeviceSlotSummary) => {
+    const isDesktopSlot = slot.deviceType === 'desktop';
+    const occupied = slot.isActive && slot.used > 0;
+    const isCurrentDevice = Boolean(slot.device?.deviceId && auth.deviceId && slot.device.deviceId === auth.deviceId);
+    const releasingThis = auth.releasingSlot === slot.deviceType;
+
+    return (
+      <div
+        key={slot.deviceType}
+        className={`community-slot-card ${occupied ? 'is-occupied' : 'is-empty'}`}
+        data-testid={`community-slot-${slot.deviceType}`}
+      >
+        <div className="community-slot-head">
+          <div className="community-slot-title">
+            {isDesktopSlot ? <IconDeviceDesktop size={15} /> : <IconDeviceMobile size={15} />}
+            <span>{slotDisplayName(slot.deviceType)}</span>
+          </div>
+          <span
+            className={`community-slot-pill ${occupied ? 'is-occupied' : 'is-empty'}`}
+            data-testid={`community-slot-status-${slot.deviceType}`}
+          >
+            {occupied
+              ? t('community.slots.activeCount', '1/1 Active')
+              : t('community.slots.emptyCount', '0/1 Empty')}
+          </span>
+        </div>
+
+        {occupied && slot.device ? (
+          <div className="community-slot-body">
+            <div className="community-slot-device">
+              <span className="community-slot-label">{slot.device.deviceLabel}</span>
+              {isCurrentDevice && (
+                <span className="community-self-tag">{t('community.slots.thisDevice', 'This device')}</span>
+              )}
+            </div>
+            <div className="community-slot-meta">
+              <code translate="no">{shortFingerprint(slot.device.deviceId)}</code>
+              <span>
+                {t('community.slots.lastSeen', 'Last seen')}: {formatDateTime(slot.device.lastSeenAt)}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <p className="community-slot-empty-text">
+            {t('community.slots.emptyDesc', 'Available for activation.')}
+          </p>
+        )}
+
+        <button
+          type="button"
+          className="community-btn community-btn-slot-release"
+          data-testid={`community-release-${slot.deviceType}`}
+          disabled={!occupied || auth.busy || releasingThis}
+          onClick={() => void handleReleaseSlot(slot.deviceType)}
+        >
+          <IconTrash size={13} />
+          <span>
+            {releasingThis
+              ? t('community.slots.releasing', 'Releasing…')
+              : t('community.slots.release', 'Release Slot')}
+          </span>
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div
       className="community-modal-backdrop"
@@ -318,15 +494,23 @@ export function CommunityAccountModal() {
       <div
         className="community-modal"
         data-testid="community-modal"
+        data-account-state={auth.accountState}
         role="dialog"
         aria-modal="true"
         aria-label={t('community.modal.title', 'TraceX Community Account')}
       >
         <div className="community-modal-header">
           <div className="community-modal-title-wrap">
-            <span className="community-modal-title">
-              {t('community.modal.title', 'TraceX Community Account')}
-            </span>
+            <div className="community-title-row">
+              <span className="community-modal-title">
+                {t('community.modal.title', 'TraceX Community Account')}
+              </span>
+              <span className="community-platform-chip" data-testid="community-platform-chip">
+                {isDesktopApp
+                  ? t('community.platform.desktop', 'Desktop Installer')
+                  : t('community.platform.web', 'WebApp')}
+              </span>
+            </div>
             <span className="community-enterprise-tag" translate="no">
               PROFIXER MAJU ENTERPRISE
             </span>
@@ -336,7 +520,7 @@ export function CommunityAccountModal() {
               className={`community-status-pill status-${auth.entitlementStatus}`}
               data-testid="community-status-pill"
             >
-              {statusLabel(auth.entitlementStatus)}
+              {statusPillText()}
             </span>
             <button
               type="button"
@@ -365,34 +549,82 @@ export function CommunityAccountModal() {
             </div>
           )}
 
-          {!auth.user ? (
-            <section className="community-card">
+          {/* STATE 1: logged_out */}
+          {isLoggedOut && (
+            <section className="community-card" data-testid="community-state-logged-out">
               <h4 className="community-card-title">
                 {t('community.signin.heading', 'Sign in with Google')}
               </h4>
               <p className="community-muted">
-                {t('community.signin.desc', 'Sign in with your Google account to bind activation coupons and sync your community entitlement.')}
+                {isDesktopApp
+                  ? t(
+                      'community.signin.desktopDesc',
+                      'Desktop app uses a secure local loopback callback in your system browser instead of file://.',
+                    )
+                  : t(
+                      'community.signin.desc',
+                      'Sign in with your Google account to bind activation coupons and sync your community entitlement.',
+                    )}
               </p>
 
               <div className="community-google-wrap">
-                {auth.googleClientId && <div ref={gisContainerRef} className="community-gis-slot" />}
-                {!gisReady && (
-                  <button
-                    type="button"
-                    className="community-btn community-btn-primary"
-                    data-testid="community-google-signin-btn"
-                    disabled={auth.busy}
-                    onClick={handleGooglePrompt}
-                  >
-                    <IconBrandGoogle size={15} />
-                    <span>{t('community.signin.button', 'Sign in with Google')}</span>
-                  </button>
+                {inlineGisAllowed ? (
+                  <>
+                    {auth.googleClientId && <div ref={gisContainerRef} className="community-gis-slot" />}
+                    {!gisReady && (
+                      <button
+                        type="button"
+                        className="community-btn community-btn-primary"
+                        data-testid="community-google-signin-btn"
+                        disabled={auth.busy}
+                        onClick={handleGooglePrompt}
+                      >
+                        <IconBrandGoogle size={15} />
+                        <span>{t('community.signin.button', 'Sign in with Google')}</span>
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="community-desktop-signin-actions">
+                    <button
+                      type="button"
+                      className="community-btn community-btn-primary"
+                      data-testid="community-desktop-google-btn"
+                      disabled={auth.busy}
+                      onClick={() => void handleDesktopLoopbackSignIn()}
+                    >
+                      <IconBrandGoogle size={15} />
+                      <span>{t('community.signin.desktopButton', 'Sign in with Google (System Browser)')}</span>
+                    </button>
+                    {auth.busy && (
+                      <button
+                        type="button"
+                        className="community-btn"
+                        data-testid="community-desktop-cancel-btn"
+                        onClick={() => void platformAdapter.cancelDesktopGoogleSignIn()}
+                      >
+                        <span>{t('community.signin.cancelDesktop', 'Cancel sign-in')}</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
-              {gisUnavailable && (
+              {isDesktopApp && (
                 <p className="community-hint">
-                  {t('community.signin.gisUnavailable', 'Google Identity script could not load (offline or blocked). You can paste an ID token below for staging tests.')}
+                  {t(
+                    'community.signin.desktopHint',
+                    'Ensure http://localhost and http://localhost:47821 are added to Google OAuth Authorized JavaScript Origins.',
+                  )}
+                </p>
+              )}
+
+              {inlineGisAllowed && gisUnavailable && (
+                <p className="community-hint">
+                  {t(
+                    'community.signin.gisUnavailable',
+                    'Google Identity script could not load (offline or blocked). You can paste an ID token below for staging tests.',
+                  )}
                 </p>
               )}
 
@@ -429,52 +661,140 @@ export function CommunityAccountModal() {
                 </form>
               )}
             </section>
-          ) : (
-            <section className="community-card" data-testid="community-account-card">
+          )}
+
+          {/* STATE 2: signed_in_free */}
+          {isSignedInFree && auth.user && (
+            <>
+              <section className="community-card" data-testid="community-state-signed-in-free">
+                <div className="community-account-row">
+                  <div>
+                    <div className="community-account-name">{auth.user.name || auth.user.email}</div>
+                    <div className="community-account-email" data-testid="community-user-email" translate="no">
+                      {auth.user.email}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="community-btn community-btn-danger"
+                    data-testid="community-logout-inline-btn"
+                    onClick={handleLogout}
+                  >
+                    <IconLogout size={13} />
+                    <span>{t('community.actions.logoutShort', 'Sign out')}</span>
+                  </button>
+                </div>
+
+                <div className="community-meta-row">
+                  <span>
+                    {t('community.device.currentType', 'This device slot')}:{' '}
+                    <strong>{slotDisplayName(auth.deviceType)}</strong>
+                  </span>
+                  <span>
+                    {t('community.device.label', 'Device ID')}:{' '}
+                    <code data-testid="community-device-fp" translate="no">
+                      {shortFingerprint(auth.deviceId)}
+                    </code>
+                  </span>
+                </div>
+              </section>
+
+              <section className="community-card">
+                <h4 className="community-card-title">
+                  <IconKey size={14} />
+                  <span>{t('community.redeem.heading', 'Activate Coupon')}</span>
+                </h4>
+                <form className="community-redeem-form" onSubmit={e => void handleRedeem(e)}>
+                  <input
+                    type="text"
+                    className="community-input community-input-mono"
+                    data-testid="community-coupon-input"
+                    placeholder="TX-PRO-XXXX-XXXX"
+                    value={couponInput}
+                    onChange={e => setCouponInput(e.target.value.toUpperCase())}
+                    onKeyDown={e => e.stopPropagation()}
+                    disabled={auth.busy}
+                  />
+                  <button
+                    type="submit"
+                    className="community-btn community-btn-primary"
+                    data-testid="community-coupon-submit"
+                    disabled={auth.busy || !couponInput.trim()}
+                  >
+                    {t('community.redeem.button', 'Activate')}
+                  </button>
+                </form>
+
+                {auth.activeCoupon?.code && (
+                  <div className="community-existing-coupon-row">
+                    <span className="community-muted">
+                      {t('community.coupon.activeLabel', 'Active coupon')}:{' '}
+                      <strong translate="no">{auth.activeCoupon.code}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      className="community-btn"
+                      data-testid="community-activate-existing-btn"
+                      disabled={auth.busy}
+                      onClick={() => void handleActivateExistingCoupon()}
+                    >
+                      {t('community.pro.activateThisDevice', 'Activate on this device')}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          {/* STATE 3: pro_active */}
+          {isProActive && auth.user && (
+            <section className="community-card community-pro-card" data-testid="community-state-pro-active">
               <div className="community-account-row">
                 <div>
-                  <div className="community-account-name">{auth.user.name || auth.user.email}</div>
+                  <div className="community-pro-heading">
+                    <span className="community-pro-badge" data-testid="community-pro-badge" translate="no">
+                      {t('community.badge.pro', 'PRO')}
+                    </span>
+                    <span className="community-account-name">{auth.user.name || auth.user.email}</span>
+                  </div>
                   <div className="community-account-email" data-testid="community-user-email" translate="no">
                     {auth.user.email}
                   </div>
                 </div>
-                <span className="community-meta-tag" translate="no">
-                  {auth.gracePeriodDays}d grace
+                <span className="community-meta-tag">
+                  {t('community.pro.graceMeta', '{days}d offline grace', { days: auth.gracePeriodDays })}
                 </span>
               </div>
 
-              {auth.activeCoupon ? (
-                <div className="community-coupon-summary" data-testid="community-active-coupon">
-                  <div className="community-kv">
-                    <span>{t('community.coupon.activeLabel', 'Active coupon')}</span>
-                    <strong translate="no">{auth.activeCoupon.code}</strong>
-                  </div>
-                  <div className="community-kv">
-                    <span>{t('community.coupon.tierLabel', 'Tier')}</span>
-                    <strong translate="no">{auth.activeCoupon.tier}</strong>
-                  </div>
-                  <div className="community-kv">
-                    <span>{t('community.coupon.devicesLabel', 'Devices')}</span>
-                    <strong translate="no">
-                      {auth.activeCoupon.activeDevices ?? 1} / {auth.activeCoupon.maxDevices}
-                    </strong>
-                  </div>
-                  <div className="community-kv">
-                    <span>{t('community.coupon.expiresLabel', 'Valid until')}</span>
-                    <strong>{formatDate(auth.entitlement?.expiresAt ?? auth.activeCoupon.expiresAt)}</strong>
-                  </div>
+              <div className="community-coupon-summary" data-testid="community-active-coupon">
+                <div className="community-kv">
+                  <span>{t('community.coupon.activeLabel', 'Active coupon')}</span>
+                  <strong translate="no">{auth.entitlement?.code ?? auth.activeCoupon?.code ?? '—'}</strong>
                 </div>
-              ) : (
-                <p className="community-muted">
-                  {t('community.coupon.none', 'No active coupon is bound to this account yet.')}
-                </p>
-              )}
+                <div className="community-kv">
+                  <span>{t('community.coupon.tierLabel', 'Tier')}</span>
+                  <strong translate="no">{auth.entitlement?.tier ?? auth.activeCoupon?.tier ?? 'PRO'}</strong>
+                </div>
+                <div className="community-kv">
+                  <span>{t('community.coupon.devicesLabel', 'Devices')}</span>
+                  <strong translate="no">
+                    {auth.slots.totalActive} / {auth.slots.totalLimit}
+                  </strong>
+                </div>
+                <div className="community-kv">
+                  <span>{t('community.coupon.expiresLabel', 'Valid until')}</span>
+                  <strong>
+                    {formatDate(validUntilIso)}
+                    {daysRemaining !== null ? ` · ${t('community.pro.daysLeft', '{days} day(s) left', { days: daysRemaining })}` : ''}
+                  </strong>
+                </div>
+              </div>
 
               <div className="community-meta-row">
                 <span>
                   {t('community.device.label', 'Device ID')}:{' '}
                   <code data-testid="community-device-fp" translate="no">
-                    {shortFingerprint(auth.deviceFingerprint)}
+                    {shortFingerprint(auth.deviceId)}
                   </code>
                 </span>
                 <span>
@@ -485,37 +805,29 @@ export function CommunityAccountModal() {
             </section>
           )}
 
-          <section className="community-card">
-            <h4 className="community-card-title">
-              <IconKey size={14} />
-              <span>{t('community.redeem.heading', 'Activate Coupon')}</span>
-            </h4>
-            <form className="community-redeem-form" onSubmit={e => void handleRedeem(e)}>
-              <input
-                type="text"
-                className="community-input community-input-mono"
-                data-testid="community-coupon-input"
-                placeholder="TX-PRO-XXXX-XXXX"
-                value={couponInput}
-                onChange={e => setCouponInput(e.target.value.toUpperCase())}
-                onKeyDown={e => e.stopPropagation()}
-                disabled={!auth.user || auth.busy}
-              />
-              <button
-                type="submit"
-                className="community-btn community-btn-primary"
-                data-testid="community-coupon-submit"
-                disabled={!auth.user || auth.busy || !couponInput.trim()}
-              >
-                {t('community.redeem.button', 'Activate')}
-              </button>
-            </form>
-            {!auth.user && (
-              <p className="community-hint">
-                {t('community.redeem.signinFirst', 'Sign in with Google first before activating a coupon code.')}
-              </p>
-            )}
-          </section>
+          {/* 2 Device Slot Cards: 1 PC / Desktop + 1 Tablet / Phone */}
+          {!isLoggedOut && shouldShowSlotsCard && (
+            <section className="community-card" data-testid="community-slots-section">
+              <div className="community-slots-header">
+                <h4 className="community-card-title">
+                  <span>{t('community.slots.heading', 'Device Slots (1 PC + 1 Tablet / Phone)')}</span>
+                </h4>
+                <button
+                  type="button"
+                  className="community-link-btn"
+                  data-testid="community-slots-refresh-btn"
+                  disabled={auth.busy}
+                  onClick={() => void handleRefreshSlots()}
+                >
+                  {t('community.slots.refresh', 'Refresh')}
+                </button>
+              </div>
+              <div className="community-slots-grid">
+                {renderSlotCard(auth.slots.desktop)}
+                {renderSlotCard(auth.slots.mobile)}
+              </div>
+            </section>
+          )}
 
           <details className="community-config-details" data-testid="community-config-details">
             <summary>

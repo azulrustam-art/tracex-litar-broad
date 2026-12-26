@@ -191,11 +191,16 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
   assert.equal(auth1.activeCoupon, null);
   assert.ok(auth1.sessionToken);
 
-  // Redeem on device A binds coupon to user 1
+  // Redeem on device A (desktop) binds coupon to user 1
   const r1 = await handleRequest(
     makeReq('POST', '/coupons/redeem', {
       headers: { Authorization: `Bearer ${auth1.sessionToken}` },
-      body: { code: couponCode.toLowerCase(), deviceFingerprint: 'dev-alpha-001', deviceName: 'Bench PC' },
+      body: {
+        code: couponCode.toLowerCase(),
+        deviceId: 'dev-alpha-001',
+        deviceType: 'desktop',
+        deviceLabel: 'Bench PC',
+      },
     }),
     env,
     deps,
@@ -204,13 +209,17 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
   const rd1 = await r1.json();
   assert.equal(rd1.ok, true);
   assert.equal(rd1.entitlement.activeDevices, 1);
+  assert.equal(rd1.entitlement.deviceType, 'desktop');
+  assert.equal(rd1.entitlement.daysRemaining, 14);
+  assert.equal(rd1.slots.desktop.used, 1);
+  assert.equal(rd1.slots.mobile.used, 0);
   assert.ok(rd1.entitlementToken);
 
-  // Idempotent re-redeem on same device A keeps activeDevices = 1
+  // Idempotent re-redeem on same desktop device keeps activeDevices = 1
   const r1Again = await handleRequest(
     makeReq('POST', '/coupons/redeem', {
       headers: { Authorization: `Bearer ${auth1.sessionToken}` },
-      body: { code: couponCode, deviceFingerprint: 'dev-alpha-001' },
+      body: { code: couponCode, deviceId: 'dev-alpha-001', deviceType: 'desktop' },
     }),
     env,
     deps,
@@ -219,11 +228,16 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
   const rd1Again = await r1Again.json();
   assert.equal(rd1Again.entitlement.activeDevices, 1);
 
-  // Device B allowed (max_devices = 2)
+  // Device B (mobile) allowed concurrently alongside desktop (1 PC + 1 HP)
   const r2 = await handleRequest(
     makeReq('POST', '/coupons/redeem', {
       headers: { Authorization: `Bearer ${auth1.sessionToken}` },
-      body: { code: couponCode, deviceFingerprint: 'dev-beta-002', deviceName: 'Laptop' },
+      body: {
+        code: couponCode,
+        deviceId: 'dev-beta-002',
+        deviceType: 'mobile',
+        deviceLabel: 'Bench iPad',
+      },
     }),
     env,
     deps,
@@ -231,18 +245,40 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
   assert.equal(r2.status, 200);
   const rd2 = await r2.json();
   assert.equal(rd2.entitlement.activeDevices, 2);
+  assert.equal(rd2.entitlement.deviceType, 'mobile');
+  assert.equal(rd2.slots.desktop.used, 1);
+  assert.equal(rd2.slots.mobile.used, 1);
+  assert.equal(rd2.slots.totalActive, 2);
 
-  // Device C rejected with MAX_DEVICES_REACHED
+  // GET /devices/status reflects 1/1 desktop and 1/1 mobile
+  const statusRes = await handleRequest(
+    makeReq('GET', '/devices/status', {
+      headers: { Authorization: `Bearer ${auth1.sessionToken}` },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(statusRes.status, 200);
+  const statusData = await statusRes.json();
+  assert.equal(statusData.slots.desktop.used, 1);
+  assert.equal(statusData.slots.desktop.device.deviceLabel, 'Bench PC');
+  assert.equal(statusData.slots.mobile.used, 1);
+  assert.equal(statusData.slots.mobile.device.deviceLabel, 'Bench iPad');
+
+  // Device C (2nd desktop) rejected with 403 SLOT_FULL
   const r3 = await handleRequest(
     makeReq('POST', '/coupons/redeem', {
       headers: { Authorization: `Bearer ${auth1.sessionToken}` },
-      body: { code: couponCode, deviceFingerprint: 'dev-gamma-003' },
+      body: { code: couponCode, deviceId: 'dev-gamma-003', deviceType: 'desktop' },
     }),
     env,
     deps,
   );
   assert.equal(r3.status, 403);
-  assert.equal((await r3.json()).error, 'MAX_DEVICES_REACHED');
+  const r3Data = await r3.json();
+  assert.equal(r3Data.error, 'SLOT_FULL');
+  assert.equal(r3Data.occupiedSlot.deviceId, 'dev-alpha-001');
+  assert.equal(r3Data.slots.desktop.used, 1);
 
   // Second user trying same coupon gets COUPON_ALREADY_REDEEMED
   const auth2Res = await handleRequest(
@@ -271,7 +307,10 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
     deps,
   );
   assert.equal(verOk.status, 200);
-  assert.equal((await verOk.json()).valid, true);
+  const verData = await verOk.json();
+  assert.equal(verData.valid, true);
+  assert.equal(verData.entitlement.deviceType, 'desktop');
+  assert.equal(verData.slots.totalActive, 2);
 
   const verMismatch = await handleRequest(
     makeReq('POST', '/entitlement/verify', {
@@ -283,14 +322,23 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
   assert.equal(verMismatch.status, 403);
   assert.equal((await verMismatch.json()).error, 'DEVICE_MISMATCH');
 
-  // Re-login user 1 returns activeCoupon
+  // Re-login user 1 with already-active deviceId returns activeCoupon, slots, and resumed entitlementToken
   const auth1Again = await (
-    await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-user-1' } }), env, deps)
+    await handleRequest(
+      makeReq('POST', '/auth/google', {
+        body: { idToken: 'tok-user-1', deviceId: 'dev-alpha-001', deviceType: 'desktop' },
+      }),
+      env,
+      deps,
+    )
   ).json();
   assert.equal(auth1Again.activeCoupon?.code, couponCode);
   assert.equal(auth1Again.activeCoupon?.activeDevices, 2);
+  assert.equal(auth1Again.slots.totalActive, 2);
+  assert.ok(auth1Again.entitlementToken);
+  assert.equal(auth1Again.entitlement.deviceId, 'dev-alpha-001');
 
-  // Revoke coupon -> subsequent verify fails with COUPON_REVOKED and activeCoupon becomes null
+  // Revoke coupon -> subsequent verify fails with COUPON_REVOKED and slots reset to 0
   const revRes = await handleRequest(
     makeReq('POST', '/admin/coupons/revoke', {
       headers: { 'x-admin-key': env.ADMIN_API_KEY },
@@ -318,4 +366,326 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
     await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-user-1' } }), env, deps)
   ).json();
   assert.equal(auth1AfterRevoke.activeCoupon, null);
+  assert.equal(auth1AfterRevoke.slots.totalActive, 0);
+});
+
+test('1 desktop + 1 mobile slot enforcement, release, replaceSlot, and auth guards', async () => {
+  const env = createEnv(createD1Adapter());
+  const nowSec = Math.floor(Date.now() / 1000);
+  const deps = {
+    verifyGoogleIdToken: makeFakeGoogleVerifier({
+      'tok-slot': {
+        iss: 'https://accounts.google.com',
+        aud: env.GOOGLE_CLIENT_ID,
+        sub: 'google-sub-slot',
+        email: 'slot@profixer.my',
+        email_verified: true,
+        name: 'Slot Tester',
+        exp: nowSec + 3600,
+      },
+    }),
+  };
+
+  // Unauthenticated /devices/status and /devices/release must fail with 401
+  assert.equal((await handleRequest(makeReq('GET', '/devices/status'), env, deps)).status, 401);
+  assert.equal(
+    (await handleRequest(makeReq('POST', '/devices/release', { body: { deviceType: 'desktop' } }), env, deps)).status,
+    401,
+  );
+
+  const genRes = await handleRequest(
+    makeReq('POST', '/admin/coupons/generate', {
+      headers: { 'x-admin-key': env.ADMIN_API_KEY },
+      body: { count: 1, tier: 'PRO', maxDevices: 2, expiresInDays: 30, prefix: 'TX' },
+    }),
+    env,
+    deps,
+  );
+  const code = (await genRes.json()).coupons[0].code;
+
+  const auth = await (
+    await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-slot' } }), env, deps)
+  ).json();
+  const bearer = { Authorization: `Bearer ${auth.sessionToken}` };
+
+  // PC #1 takes desktop slot
+  const pc1Res = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: bearer,
+      body: { code, deviceId: 'pc-one-0001', deviceType: 'desktop', deviceLabel: 'PC Kaunter' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(pc1Res.status, 200);
+  const pc1 = await pc1Res.json();
+
+  // HP #1 takes mobile slot
+  const hp1Res = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: bearer,
+      body: { code, deviceId: 'hp-one-0001', deviceType: 'mobile', deviceLabel: 'Samsung S24' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(hp1Res.status, 200);
+  const hp1 = await hp1Res.json();
+
+  // 2nd mobile gets 403 SLOT_FULL
+  const hp2Full = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: bearer,
+      body: { code, deviceId: 'hp-two-0002', deviceType: 'mobile', deviceLabel: 'iPad Mini' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(hp2Full.status, 403);
+  assert.equal((await hp2Full.json()).error, 'SLOT_FULL');
+
+  // Release desktop slot via POST /devices/release
+  const relRes = await handleRequest(
+    makeReq('POST', '/devices/release', {
+      headers: bearer,
+      body: { deviceType: 'desktop' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(relRes.status, 200);
+  const relData = await relRes.json();
+  assert.equal(relData.releasedCount, 1);
+  assert.equal(relData.releasedDeviceType, 'desktop');
+  assert.deepEqual(relData.releasedDeviceIds, ['pc-one-0001']);
+  assert.equal(relData.slots.desktop.used, 0);
+  assert.equal(relData.slots.mobile.used, 1);
+
+  // Released PC #1 verify now fails with 403 DEVICE_REVOKED
+  const pc1VerAfter = await handleRequest(
+    makeReq('POST', '/entitlement/verify', {
+      body: { entitlementToken: pc1.entitlementToken, deviceId: 'pc-one-0001' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(pc1VerAfter.status, 403);
+  assert.equal((await pc1VerAfter.json()).error, 'DEVICE_REVOKED');
+
+  // Mobile HP #1 remains valid
+  const hp1VerAfter = await handleRequest(
+    makeReq('POST', '/entitlement/verify', {
+      body: { entitlementToken: hp1.entitlementToken, deviceId: 'hp-one-0001' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(hp1VerAfter.status, 200);
+  assert.equal((await hp1VerAfter.json()).valid, true);
+
+  // PC #2 can now claim desktop slot
+  const pc2Res = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: bearer,
+      body: { code, deviceId: 'pc-two-0002', deviceType: 'desktop', deviceLabel: 'PC Meja 2' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(pc2Res.status, 200);
+  const pc2 = await pc2Res.json();
+  assert.equal(pc2.slots.desktop.used, 1);
+  assert.equal(pc2.slots.desktop.device.deviceId, 'pc-two-0002');
+  assert.equal(pc2.slots.mobile.used, 1);
+
+  // PC #3 with replaceSlot: true replaces PC #2 cleanly
+  const pc3Res = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: bearer,
+      body: {
+        code,
+        deviceId: 'pc-three-0003',
+        deviceType: 'desktop',
+        deviceLabel: 'PC Rumah',
+        replaceSlot: true,
+      },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(pc3Res.status, 200);
+  const pc3 = await pc3Res.json();
+  assert.equal(pc3.slots.desktop.device.deviceId, 'pc-three-0003');
+  assert.equal(pc3.slots.mobile.used, 1);
+
+  const pc2Revoked = await handleRequest(
+    makeReq('POST', '/entitlement/verify', {
+      body: { entitlementToken: pc2.entitlementToken, deviceId: 'pc-two-0002' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(pc2Revoked.status, 403);
+  assert.equal((await pc2Revoked.json()).error, 'DEVICE_REVOKED');
+});
+
+test('maxDevices = 1 coupon still returns MAX_DEVICES_REACHED when adding mobile after desktop', async () => {
+  const env = createEnv(createD1Adapter());
+  const nowSec = Math.floor(Date.now() / 1000);
+  const deps = {
+    verifyGoogleIdToken: makeFakeGoogleVerifier({
+      'tok-one': {
+        iss: 'https://accounts.google.com',
+        aud: env.GOOGLE_CLIENT_ID,
+        sub: 'google-sub-one',
+        email: 'one@profixer.my',
+        email_verified: true,
+        exp: nowSec + 3600,
+      },
+    }),
+  };
+
+  const genRes = await handleRequest(
+    makeReq('POST', '/admin/coupons/generate', {
+      headers: { 'x-admin-key': env.ADMIN_API_KEY },
+      body: { count: 1, tier: 'SOLO', maxDevices: 1, prefix: 'TX' },
+    }),
+    env,
+    deps,
+  );
+  const code = (await genRes.json()).coupons[0].code;
+  const auth = await (
+    await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-one' } }), env, deps)
+  ).json();
+
+  assert.equal(
+    (
+      await handleRequest(
+        makeReq('POST', '/coupons/redeem', {
+          headers: { Authorization: `Bearer ${auth.sessionToken}` },
+          body: { code, deviceId: 'solo-pc-0001', deviceType: 'desktop' },
+        }),
+        env,
+        deps,
+      )
+    ).status,
+    200,
+  );
+
+  const mobRes = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: { Authorization: `Bearer ${auth.sessionToken}` },
+      body: { code, deviceId: 'solo-mob-0001', deviceType: 'mobile' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(mobRes.status, 403);
+  assert.equal((await mobRes.json()).error, 'MAX_DEVICES_REACHED');
+});
+
+test('Migration 0002_device_slots.sql upgrades v1 device_activations cleanly', async () => {
+  const migrationSql = fs.readFileSync(path.join(here, '../migrations/0002_device_slots.sql'), 'utf8');
+  const migrationStatementsOnly = migrationSql.replace(/^\s*--.*$/gm, '');
+  assert.doesNotMatch(migrationStatementsOnly, /\bPRAGMA\b/i);
+
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(`
+    CREATE TABLE users (
+      id TEXT PRIMARY KEY,
+      google_sub TEXT NOT NULL UNIQUE,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT,
+      picture TEXT,
+      role TEXT NOT NULL DEFAULT 'USER',
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      last_login_at TEXT
+    );
+    CREATE TABLE activation_coupons (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      tier TEXT NOT NULL DEFAULT 'COMMUNITY',
+      max_devices INTEGER NOT NULL DEFAULT 2 CHECK (max_devices >= 1),
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'REVOKED')),
+      expires_at TEXT,
+      redeemed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      redeemed_at TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      revoked_at TEXT
+    );
+    CREATE TABLE device_activations (
+      id TEXT PRIMARY KEY,
+      coupon_id TEXT NOT NULL REFERENCES activation_coupons(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      device_fingerprint TEXT NOT NULL,
+      device_name TEXT,
+      activated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      last_seen_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      revoked_at TEXT,
+      UNIQUE(coupon_id, device_fingerprint)
+    );
+  `);
+
+  sqlite.prepare(`INSERT INTO users (id, google_sub, email) VALUES ('u1', 'sub1', 'legacy@profixer.my')`).run();
+  sqlite.prepare(`INSERT INTO activation_coupons (id, code, redeemed_by_user_id, redeemed_at) VALUES ('c1', 'TX-PRO-1111-2222', 'u1', '2026-12-01T00:00:00.000Z')`).run();
+  sqlite.prepare(`INSERT INTO device_activations (id, coupon_id, user_id, device_fingerprint, device_name, revoked_at) VALUES ('d-active', 'c1', 'u1', 'fp-active-1', 'Old Bench PC', NULL)`).run();
+  sqlite.prepare(`INSERT INTO device_activations (id, coupon_id, user_id, device_fingerprint, device_name, revoked_at) VALUES ('d-revoked', 'c1', 'u1', 'fp-revoked-2', 'Old Laptop', '2026-12-02T00:00:00.000Z')`).run();
+
+  sqlite.exec(migrationSql);
+
+  const activeRow = sqlite.prepare(`SELECT device_id, device_type, device_label, is_active FROM device_activations WHERE id = 'd-active'`).get();
+  assert.equal(activeRow.device_id, 'fp-active-1');
+  assert.equal(activeRow.device_type, 'desktop');
+  assert.equal(activeRow.device_label, 'Old Bench PC');
+  assert.equal(activeRow.is_active, 1);
+
+  const revokedRow = sqlite.prepare(`SELECT device_id, device_type, device_label, is_active FROM device_activations WHERE id = 'd-revoked'`).get();
+  assert.equal(revokedRow.device_id, 'fp-revoked-2');
+  assert.equal(revokedRow.device_type, 'desktop');
+  assert.equal(revokedRow.device_label, 'Old Laptop');
+  assert.equal(revokedRow.is_active, 0);
+
+  const adapter = {
+    prepare(sql) {
+      function stmtObj(args = []) {
+        return {
+          bind: (...next) => stmtObj(next),
+          first: async () => sqlite.prepare(sql).get(...args) ?? null,
+          all: async () => ({ results: sqlite.prepare(sql).all(...args).map(r => ({ ...r })), success: true }),
+          run: async () => ({ success: true, meta: { changes: Number(sqlite.prepare(sql).run(...args).changes ?? 0) } }),
+        };
+      }
+      return stmtObj();
+    },
+  };
+
+  const env = createEnv(adapter);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const deps = {
+    verifyGoogleIdToken: makeFakeGoogleVerifier({
+      'tok-legacy': {
+        iss: 'https://accounts.google.com',
+        aud: env.GOOGLE_CLIENT_ID,
+        sub: 'sub1',
+        email: 'legacy@profixer.my',
+        email_verified: true,
+        exp: nowSec + 3600,
+      },
+    }),
+  };
+
+  const auth = await (
+    await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-legacy' } }), env, deps)
+  ).json();
+  const status = await (
+    await handleRequest(makeReq('GET', '/devices/status', { headers: { Authorization: `Bearer ${auth.sessionToken}` } }), env, deps)
+  ).json();
+
+  assert.equal(status.ok, true);
+  assert.equal(status.slots.desktop.used, 1);
+  assert.equal(status.slots.desktop.device.deviceId, 'fp-active-1');
+  assert.equal(status.slots.desktop.device.deviceLabel, 'Old Bench PC');
+  assert.equal(status.slots.mobile.used, 0);
 });
