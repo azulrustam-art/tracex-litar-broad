@@ -1,12 +1,12 @@
 /**
- * Community Google Sign-In & Coupon Activation modal for TraceX Litar Broad
+ * TraceX Login — Technician License & Device Activation modal
  * (PROFIXER MAJU ENTERPRISE).
  *
  * Implements 3 explicit UI states:
  *   1. `logged_out`     — Google Sign-In (inline GIS on WebApp, loopback system
  *                         browser on Electron desktop; never `file://`)
  *   2. `signed_in_free` — Email profile, Sign out, TX-PRO-... coupon activation
- *   3. `pro_active`     — PRO badge, remaining days, and 2 device slot cards
+ *   3. `pro_active`     — PRO badge, remaining days, and 2 device slot panels
  *                         (PC / Desktop + Tablet / Phone) with Release Slot
  *
  * Connects to `tracex-auth-worker` (`POST /auth/google`, `POST /coupons/redeem`,
@@ -123,8 +123,7 @@ function shortFingerprint(fp: string): string {
 }
 
 /**
- * Toolbar button opening the Community Account modal, showing status dot and
- * active tier (or "Account" when inactive).
+ * Toolbar button opening the TraceX Login modal (`Login`, `License`, or `PRO`).
  */
 export function CommunityAccountBadge() {
   const t = useT();
@@ -143,6 +142,13 @@ export function CommunityAccountBadge() {
         ? t('community.badge.signIn', 'Login')
         : t('community.badge.label', 'License');
 
+  const showStatusDot =
+    auth.accountState !== 'logged_out' ||
+    status === 'active' ||
+    status === 'offline_grace' ||
+    status === 'revoked' ||
+    status === 'expired';
+
   return (
     <button
       type="button"
@@ -153,11 +159,15 @@ export function CommunityAccountBadge() {
       aria-label={t('community.badge.tooltip', 'TraceX Login — License & Device Activation')}
     >
       {auth.accountState === 'pro_active' ? (
-        <IconShieldCheck size={15} stroke={1.9} />
+        <IconShieldCheck size={14} stroke={1.85} />
+      ) : auth.accountState === 'signed_in_free' ? (
+        <IconKey size={14} stroke={1.85} />
       ) : (
-        <IconUserCircle size={15} stroke={1.85} />
+        <IconUserCircle size={14} stroke={1.85} />
       )}
-      <span className={`toolbar-community-dot status-${status}`} aria-hidden="true" />
+      {showStatusDot && (
+        <span className={`toolbar-community-dot status-${status}`} aria-hidden="true" />
+      )}
       <span className="toolbar-community-label">{label}</span>
     </button>
   );
@@ -231,7 +241,7 @@ export function CommunityAccountModal() {
           size: 'large',
           text: 'signin_with',
           shape: 'rectangular',
-          width: 280,
+          width: 320,
         });
         setGisReady(true);
       }
@@ -273,27 +283,27 @@ export function CommunityAccountModal() {
         return t('community.error.couponNotFound', 'Coupon code was not found. Please check and try again.');
       case 'COUPON_REVOKED':
       case 'DEVICE_REVOKED':
-        return t('community.error.couponRevoked', 'HTTP 403: This coupon or device activation has been revoked.');
+        return t('community.error.couponRevoked', 'This license or device activation has been revoked.');
       case 'COUPON_EXPIRED':
       case 'ENTITLEMENT_EXPIRED':
-        return t('community.error.couponExpired', 'HTTP 403: This coupon or entitlement has expired.');
+        return t('community.error.couponExpired', 'This license or entitlement has expired.');
       case 'MAX_DEVICES_REACHED':
-        return t('community.error.maxDevices', 'HTTP 403: Maximum device limit reached for this coupon.');
+        return t('community.error.maxDevices', 'Maximum device limit reached for this license.');
       case 'SLOT_FULL': {
         const slot = slotDisplayName(err.deviceType || auth.deviceType);
         const label = err.occupiedSlot?.deviceLabel || slot;
         return t(
           'community.error.slotFull',
-          'HTTP 403: The {slot} slot is already in use by {label}. Release that slot below to activate this device.',
+          'The {slot} slot is already in use by {label}. Release that slot below to activate this device.',
           { slot, label },
         );
       }
       case 'INVALID_DEVICE_TYPE':
         return t('community.error.invalidDeviceType', 'Invalid device category requested.');
       case 'DEVICE_MISMATCH':
-        return t('community.error.deviceMismatch', 'HTTP 403: This token belongs to a different device fingerprint.');
+        return t('community.error.deviceMismatch', 'This license token belongs to a different device ID.');
       case 'COUPON_ALREADY_REDEEMED':
-        return t('community.error.alreadyRedeemed', 'HTTP 409: This coupon is already bound to another account.');
+        return t('community.error.alreadyRedeemed', 'This license code is already bound to another account.');
       case 'NETWORK_ERROR':
         return t('community.error.network', 'Could not reach the licensing server. Offline grace applies if valid.');
       default:
@@ -439,7 +449,7 @@ export function CommunityAccountModal() {
       >
         <div className="community-slot-head">
           <div className="community-slot-title">
-            {isDesktopSlot ? <IconDeviceDesktop size={15} /> : <IconDeviceMobile size={15} />}
+            {isDesktopSlot ? <IconDeviceDesktop size={14} stroke={1.85} /> : <IconDeviceMobile size={14} stroke={1.85} />}
             <span>{slotDisplayName(slot.deviceType)}</span>
           </div>
           <span
@@ -480,7 +490,7 @@ export function CommunityAccountModal() {
           disabled={!occupied || auth.busy || releasingThis}
           onClick={() => void handleReleaseSlot(slot.deviceType)}
         >
-          <IconTrash size={13} />
+          <IconTrash size={12} stroke={1.85} />
           <span>
             {releasingThis
               ? t('community.slots.releasing', 'Releasing…')
@@ -507,7 +517,7 @@ export function CommunityAccountModal() {
         aria-modal="true"
         aria-label={t('community.modal.title', 'TraceX Login')}
       >
-        <div className="community-modal-header">
+        <header className="community-modal-header">
           <div className="community-modal-title-wrap">
             <div className="community-title-row">
               <span className="community-modal-title">
@@ -522,16 +532,14 @@ export function CommunityAccountModal() {
             <span className="community-modal-subtitle" data-testid="community-modal-subtitle">
               {t('community.modal.subtitle', 'License & Device Activation')}
             </span>
-            <span className="community-enterprise-tag" translate="no">
-              PROFIXER MAJU ENTERPRISE
-            </span>
           </div>
           <div className="community-modal-head-right">
             <span
               className={`community-status-pill status-${auth.entitlementStatus}`}
               data-testid="community-status-pill"
             >
-              {statusPillText()}
+              <span className="community-status-dot" aria-hidden="true" />
+              <span>{statusPillText()}</span>
             </span>
             <button
               type="button"
@@ -540,52 +548,54 @@ export function CommunityAccountModal() {
               onClick={() => communityAuthStore.closeModal()}
               aria-label={t('community.modal.close', 'Close')}
             >
-              <IconX size={16} />
+              <IconX size={15} stroke={1.9} />
             </button>
           </div>
-        </div>
+        </header>
 
         <div className="community-modal-body">
           {auth.error && (
             <div className="community-alert is-error" data-testid="community-error-banner" role="alert">
-              <IconAlertTriangle size={15} />
+              <IconAlertTriangle size={14} stroke={1.9} />
               <span>{formatErrorMessage(auth.error)}</span>
             </div>
           )}
 
           {successNotice && !auth.error && (
             <div className="community-alert is-success" data-testid="community-success-banner">
-              <IconCheck size={15} />
+              <IconCheck size={14} stroke={2} />
               <span>{successNotice}</span>
             </div>
           )}
 
           {/* STATE 1: logged_out */}
           {isLoggedOut && (
-            <section className="community-card" data-testid="community-state-logged-out">
-              <h4 className="community-card-title">
-                {t('community.signin.heading', 'Technician Sign-In')}
-              </h4>
-              <p className="community-muted">
-                {isDesktopApp
-                  ? t(
-                      'community.signin.desktopDesc',
-                      'Desktop launcher opens your system browser via a secure local loopback callback instead of file://.',
-                    )
-                  : t(
-                      'community.signin.desc',
-                      'Sign in with Google to activate your TraceX license key and sync your PC & Mobile slots.',
-                    )}
-              </p>
+            <section className="community-section" data-testid="community-state-logged-out">
+              <div className="community-section-head">
+                <h4 className="community-section-title">
+                  {t('community.signin.heading', 'Technician Sign-In')}
+                </h4>
+                <p className="community-muted">
+                  {isDesktopApp
+                    ? t(
+                        'community.signin.desktopDesc',
+                        'Desktop launcher opens your system browser via a secure local loopback callback instead of file://.',
+                      )
+                    : t(
+                        'community.signin.desc',
+                        'Sign in with Google to activate your TraceX license key and sync your PC & Mobile slots.',
+                      )}
+                </p>
+              </div>
 
-              <div className="community-google-wrap">
+              <div className="community-auth-tray">
                 {inlineGisAllowed ? (
                   <>
                     {auth.googleClientId && <div ref={gisContainerRef} className="community-gis-slot" />}
                     {!gisReady && (
                       <button
                         type="button"
-                        className="community-btn community-btn-primary"
+                        className="community-btn community-btn-primary community-btn-auth"
                         data-testid="community-google-signin-btn"
                         disabled={auth.busy}
                         onClick={handleGooglePrompt}
@@ -599,7 +609,7 @@ export function CommunityAccountModal() {
                   <div className="community-desktop-signin-actions">
                     <button
                       type="button"
-                      className="community-btn community-btn-primary"
+                      className="community-btn community-btn-primary community-btn-auth"
                       data-testid="community-desktop-google-btn"
                       disabled={auth.busy}
                       onClick={() => void handleDesktopLoopbackSignIn()}
@@ -639,47 +649,49 @@ export function CommunityAccountModal() {
                 </p>
               )}
 
-              <button
-                type="button"
-                className="community-link-btn"
-                data-testid="community-manual-token-toggle"
-                onClick={() => setManualOpen(v => !v)}
-              >
-                {manualOpen
-                  ? t('community.signin.hideManual', 'Hide manual Google ID token')
-                  : t('community.signin.showManual', 'Use Google ID token (staging / test)')}
-              </button>
+              <div className="community-disclosure-block">
+                <button
+                  type="button"
+                  className="community-link-subtle"
+                  data-testid="community-manual-token-toggle"
+                  onClick={() => setManualOpen(v => !v)}
+                >
+                  {manualOpen
+                    ? t('community.signin.hideManual', 'Hide manual Google ID token')
+                    : t('community.signin.showManual', 'Use Google ID token (staging / test)')}
+                </button>
 
-              {manualOpen && (
-                <form className="community-form" onSubmit={e => void handleManualSignIn(e)}>
-                  <input
-                    type="text"
-                    className="community-input"
-                    data-testid="community-id-token-input"
-                    placeholder={t('community.signin.tokenPlaceholder', 'Paste Google ID token...')}
-                    value={manualIdToken}
-                    onChange={e => setManualIdToken(e.target.value)}
-                    onKeyDown={e => e.stopPropagation()}
-                  />
-                  <button
-                    type="submit"
-                    className="community-btn"
-                    data-testid="community-id-token-submit"
-                    disabled={auth.busy || !manualIdToken.trim()}
-                  >
-                    {t('community.signin.tokenSubmit', 'Verify & Sign In')}
-                  </button>
-                </form>
-              )}
+                {manualOpen && (
+                  <form className="community-form" onSubmit={e => void handleManualSignIn(e)}>
+                    <input
+                      type="text"
+                      className="community-input community-input-mono"
+                      data-testid="community-id-token-input"
+                      placeholder={t('community.signin.tokenPlaceholder', 'Paste Google ID token...')}
+                      value={manualIdToken}
+                      onChange={e => setManualIdToken(e.target.value)}
+                      onKeyDown={e => e.stopPropagation()}
+                    />
+                    <button
+                      type="submit"
+                      className="community-btn"
+                      data-testid="community-id-token-submit"
+                      disabled={auth.busy || !manualIdToken.trim()}
+                    >
+                      {t('community.signin.tokenSubmit', 'Verify & Sign In')}
+                    </button>
+                  </form>
+                )}
+              </div>
             </section>
           )}
 
           {/* STATE 2: signed_in_free */}
           {isSignedInFree && auth.user && (
             <>
-              <section className="community-card" data-testid="community-state-signed-in-free">
+              <section className="community-section" data-testid="community-state-signed-in-free">
                 <div className="community-account-row">
-                  <div>
+                  <div className="community-account-id">
                     <div className="community-account-name">{auth.user.name || auth.user.email}</div>
                     <div className="community-account-email" data-testid="community-user-email" translate="no">
                       {auth.user.email}
@@ -687,11 +699,11 @@ export function CommunityAccountModal() {
                   </div>
                   <button
                     type="button"
-                    className="community-btn community-btn-danger"
+                    className="community-btn community-btn-ghost"
                     data-testid="community-logout-inline-btn"
                     onClick={handleLogout}
                   >
-                    <IconLogout size={13} />
+                    <IconLogout size={13} stroke={1.85} />
                     <span>{t('community.actions.logoutShort', 'Sign out')}</span>
                   </button>
                 </div>
@@ -710,9 +722,9 @@ export function CommunityAccountModal() {
                 </div>
               </section>
 
-              <section className="community-card">
-                <h4 className="community-card-title">
-                  <IconKey size={14} />
+              <section className="community-section">
+                <h4 className="community-section-title">
+                  <IconKey size={13} stroke={1.9} />
                   <span>{t('community.redeem.heading', 'Activate License Coupon')}</span>
                 </h4>
                 <form className="community-redeem-form" onSubmit={e => void handleRedeem(e)}>
@@ -740,7 +752,7 @@ export function CommunityAccountModal() {
                   <div className="community-existing-coupon-row">
                     <span className="community-muted">
                       {t('community.coupon.activeLabel', 'Active license')}:{' '}
-                      <strong translate="no">{auth.activeCoupon.code}</strong>
+                      <strong className="community-mono" translate="no">{auth.activeCoupon.code}</strong>
                     </span>
                     <button
                       type="button"
@@ -759,9 +771,9 @@ export function CommunityAccountModal() {
 
           {/* STATE 3: pro_active */}
           {isProActive && auth.user && (
-            <section className="community-card community-pro-card" data-testid="community-state-pro-active">
+            <section className="community-section community-pro-section" data-testid="community-state-pro-active">
               <div className="community-account-row">
-                <div>
+                <div className="community-account-id">
                   <div className="community-pro-heading">
                     <span className="community-pro-badge" data-testid="community-pro-badge" translate="no">
                       {t('community.badge.pro', 'PRO')}
@@ -816,11 +828,11 @@ export function CommunityAccountModal() {
             </section>
           )}
 
-          {/* 2 Device Slot Cards: 1 PC / Desktop + 1 Tablet / Phone */}
+          {/* 2 Device Slot Panels: 1 PC / Desktop + 1 Tablet / Phone */}
           {!isLoggedOut && shouldShowSlotsCard && (
-            <section className="community-card" data-testid="community-slots-section">
+            <section className="community-section" data-testid="community-slots-section">
               <div className="community-slots-header">
-                <h4 className="community-card-title">
+                <h4 className="community-section-title">
                   <span>{t('community.slots.heading', 'Device Slots (1 PC + 1 Tablet / Phone)')}</span>
                 </h4>
                 <button
@@ -842,7 +854,7 @@ export function CommunityAccountModal() {
 
           <details className="community-config-details" data-testid="community-config-details">
             <summary>
-              <IconSettings size={13} />
+              <IconSettings size={13} stroke={1.8} />
               <span>{t('community.config.heading', 'Worker & Google OAuth settings')}</span>
             </summary>
             <form className="community-form" onSubmit={handleSaveConfig}>
@@ -888,36 +900,41 @@ export function CommunityAccountModal() {
           </details>
         </div>
 
-        <div className="community-modal-footer">
-          <p className="community-footer-note">
-            {t('community.footer.isolated', 'Signing out clears only this session. Library files and LOCAL notes in tracex_db are preserved.')}
-          </p>
-          <div className="community-footer-actions">
-            {auth.entitlementToken && (
-              <button
-                type="button"
-                className="community-btn"
-                data-testid="community-verify-btn"
-                disabled={auth.verifying}
-                onClick={() => void handleVerifyNow()}
-              >
-                <IconRefresh size={14} />
-                <span>{t('community.actions.verify', 'Verify now')}</span>
-              </button>
-            )}
-            {(auth.user || auth.sessionToken || auth.entitlementToken) && (
-              <button
-                type="button"
-                className="community-btn community-btn-danger"
-                data-testid="community-logout-btn"
-                onClick={handleLogout}
-              >
-                <IconLogout size={14} />
-                <span>{t('community.actions.logout', 'Sign out / Clear local session')}</span>
-              </button>
-            )}
+        <footer className="community-modal-footer">
+          <div className="community-footer-copy">
+            <span className="community-colophon" translate="no">PROFIXER MAJU ENTERPRISE</span>
+            <p className="community-footer-note">
+              {t('community.footer.isolated', 'Signing out clears only this session. Library files and LOCAL notes in tracex_db are preserved.')}
+            </p>
           </div>
-        </div>
+          {(auth.entitlementToken || auth.user || auth.sessionToken) && (
+            <div className="community-footer-actions">
+              {auth.entitlementToken && (
+                <button
+                  type="button"
+                  className="community-btn"
+                  data-testid="community-verify-btn"
+                  disabled={auth.verifying}
+                  onClick={() => void handleVerifyNow()}
+                >
+                  <IconRefresh size={13} stroke={1.85} />
+                  <span>{t('community.actions.verify', 'Verify now')}</span>
+                </button>
+              )}
+              {(auth.user || auth.sessionToken || auth.entitlementToken) && (
+                <button
+                  type="button"
+                  className="community-btn community-btn-danger"
+                  data-testid="community-logout-btn"
+                  onClick={handleLogout}
+                >
+                  <IconLogout size={13} stroke={1.85} />
+                  <span>{t('community.actions.logout', 'Sign out / Clear local session')}</span>
+                </button>
+              )}
+            </div>
+          )}
+        </footer>
       </div>
     </div>
   );

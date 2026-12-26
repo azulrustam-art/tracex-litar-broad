@@ -641,13 +641,13 @@
   },
   "community.error.alreadyRedeemed": {
     "state": "vetted",
-    "src": "7429cbff",
-    "date": "2026-12-25"
+    "src": "74db73b6",
+    "date": "2026-12-26"
   },
   "community.error.couponExpired": {
     "state": "vetted",
-    "src": "2f3a87ec",
-    "date": "2026-12-25"
+    "src": "85e1fe3b",
+    "date": "2026-12-26"
   },
   "community.error.couponNotFound": {
     "state": "vetted",
@@ -661,8 +661,8 @@
   },
   "community.error.couponRevoked": {
     "state": "vetted",
-    "src": "6f86a381",
-    "date": "2026-12-25"
+    "src": "15c329b0",
+    "date": "2026-12-26"
   },
   "community.error.desktopAuthCancelled": {
     "state": "vetted",
@@ -681,8 +681,8 @@
   },
   "community.error.deviceMismatch": {
     "state": "vetted",
-    "src": "ed1160e4",
-    "date": "2026-12-25"
+    "src": "6fd5b1e0",
+    "date": "2026-12-26"
   },
   "community.error.generic": {
     "state": "vetted",
@@ -706,8 +706,8 @@
   },
   "community.error.maxDevices": {
     "state": "vetted",
-    "src": "7d6682f3",
-    "date": "2026-12-25"
+    "src": "1f40c5ec",
+    "date": "2026-12-26"
   },
   "community.error.network": {
     "state": "vetted",
@@ -721,7 +721,7 @@
   },
   "community.error.slotFull": {
     "state": "vetted",
-    "src": "22136c46",
+    "src": "27918a86",
     "date": "2026-12-26"
   },
   "community.error.workerMissing": {
