@@ -10,7 +10,7 @@
  *
  * Both subcommands default to `--remote` and accept `--local` for local D1.
  */
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -115,9 +115,28 @@ export function generateCouponCode(prefix = DEFAULT_PREFIX) {
   return `${cleanPrefix}-${suffix.slice(0, 4)}-${suffix.slice(4, 8)}`;
 }
 
+export function hashCouponCode(code) {
+  return createHash('sha256')
+    .update(String(code ?? '').trim().toUpperCase())
+    .digest('hex');
+}
+
+export function maskCouponCode(code) {
+  const normalized = String(code ?? '').trim().toUpperCase();
+  const parts = normalized.split('-').filter(Boolean);
+  if (parts.length <= 1) return `••••-${normalized.slice(-4)}`;
+  const last = parts[parts.length - 1];
+  const masked = parts.slice(0, -1).map((seg, idx) => {
+    if (idx === 0) return seg;
+    if (idx === 1 && parts.length >= 4 && seg.length <= 5) return seg;
+    return '••••';
+  });
+  return [...masked, last].join('-');
+}
+
 /**
  * Build SQL query for exporting active coupons joined with `users` and active device count.
- * Note: `schema.sql` column is `notes`, aliased as `note` for the exported CSV header.
+ * Uses masked `code_preview` when present so plaintext codes are never expected in D1.
  */
 export function buildExportQuery({ unredeemed = false } = {}) {
   const where = ["c.status = 'ACTIVE'"];
@@ -126,7 +145,7 @@ export function buildExportQuery({ unredeemed = false } = {}) {
   }
   return [
     'SELECT',
-    '  c.code,',
+    '  COALESCE(c.code_preview, c.code) AS code,',
     '  c.tier,',
     '  c.max_devices,',
     '  (SELECT COUNT(*) FROM device_activations d WHERE d.coupon_id = c.id AND d.is_active = 1 AND d.revoked_at IS NULL) AS active_devices,',
@@ -337,16 +356,23 @@ async function handleGenerate(opts) {
       candidates.push(code);
     }
 
-    const inList = candidates.map(sqlString).join(', ');
+    const hashEntries = candidates.map(code => {
+      const hash = hashCouponCode(code);
+      return { code, hash, stored: `sha256:${hash}` };
+    });
+    const hashList = hashEntries.map(e => sqlString(e.hash)).join(', ');
+    const codeList = hashEntries.map(e => sqlString(e.code)).join(', ');
+    const storedList = hashEntries.map(e => sqlString(e.stored)).join(', ');
     const existingRows = runD1Query(
-      `SELECT code FROM activation_coupons WHERE code IN (${inList});`,
+      `SELECT code, code_hash FROM activation_coupons WHERE code_hash IN (${hashList}) OR code IN (${storedList}) OR code IN (${codeList});`,
       opts,
     );
-    const existingSet = new Set(existingRows.map(r => String(r.code ?? '').toUpperCase()));
+    const existingHashes = new Set(existingRows.map(r => String(r.code_hash ?? '').toLowerCase()).filter(Boolean));
+    const existingCodes = new Set(existingRows.map(r => String(r.code ?? '').toUpperCase()).filter(Boolean));
 
-    for (const code of candidates) {
-      if (!existingSet.has(code.toUpperCase())) {
-        accepted.push(code);
+    for (const entry of hashEntries) {
+      if (!existingHashes.has(entry.hash) && !existingCodes.has(entry.stored.toUpperCase()) && !existingCodes.has(entry.code.toUpperCase())) {
+        accepted.push(entry.code);
       }
     }
   }
@@ -355,27 +381,34 @@ async function handleGenerate(opts) {
     throw new Error(`Unable to generate ${opts.count} unique coupon codes after multiple checks.`);
   }
 
-  const records = accepted.map(code => ({
-    id: randomUUID(),
-    code,
-    tier: opts.tier,
-    max_devices: opts.maxDevices,
-    status: 'ACTIVE',
-    expires_at: expiresAt ?? '',
-    note: opts.note ?? '',
-    created_at: createdAt,
-  }));
+  const records = accepted.map(code => {
+    const codeHash = hashCouponCode(code);
+    return {
+      id: randomUUID(),
+      code,
+      code_hash: codeHash,
+      stored_code: `sha256:${codeHash}`,
+      code_preview: maskCouponCode(code),
+      tier: opts.tier,
+      max_devices: opts.maxDevices,
+      entitlement_days: 14,
+      status: 'ACTIVE',
+      expires_at: expiresAt ?? '',
+      note: opts.note ?? '',
+      created_at: createdAt,
+    };
+  });
 
   for (let i = 0; i < records.length; i += INSERT_CHUNK_SIZE) {
     const chunk = records.slice(i, i + INSERT_CHUNK_SIZE);
     const valuesSql = chunk
       .map(
         r =>
-          `(${sqlString(r.id)}, ${sqlString(r.code)}, ${sqlString(r.tier)}, ${sqlInt(r.max_devices)}, 'ACTIVE', ${sqlString(r.expires_at || null)}, ${sqlString(r.note || null)}, ${sqlString(r.created_at)})`,
+          `(${sqlString(r.id)}, ${sqlString(r.stored_code)}, ${sqlString(r.code_hash)}, ${sqlString(r.code_preview)}, ${sqlString(r.tier)}, ${sqlInt(r.max_devices)}, ${sqlInt(r.entitlement_days)}, 'ACTIVE', ${sqlString(r.expires_at || null)}, ${sqlString(r.note || null)}, ${sqlString(r.created_at)})`,
       )
       .join(',\n');
     const insertSql =
-      `INSERT INTO activation_coupons (id, code, tier, max_devices, status, expires_at, notes, created_at)\nVALUES\n${valuesSql};`;
+      `INSERT INTO activation_coupons (id, code, code_hash, code_preview, tier, max_devices, entitlement_days, status, expires_at, notes, created_at)\nVALUES\n${valuesSql};`;
     runD1Query(insertSql, opts);
   }
 

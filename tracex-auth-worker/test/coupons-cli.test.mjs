@@ -6,6 +6,8 @@ import {
   buildExportQuery,
   escapeCsvCell,
   generateCouponCode,
+  hashCouponCode,
+  maskCouponCode,
   parseArgs,
   parseWranglerJsonOutput,
   rowsToCsv,
@@ -18,6 +20,14 @@ test('generateCouponCode uses <PREFIX>-XXXX-XXXX with default TX-PRO and sanitiz
 
   const custom = generateCouponCode('vip-my!');
   assert.match(custom, /^VIP-MY-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+});
+
+test('hashCouponCode normalizes case/whitespace and maskCouponCode keeps prefix + tail only', () => {
+  const h1 = hashCouponCode('tx-pro-abcd-9k2m');
+  const h2 = hashCouponCode('  TX-PRO-ABCD-9K2M  ');
+  assert.equal(h1, h2);
+  assert.match(h1, /^[a-f0-9]{64}$/);
+  assert.equal(maskCouponCode('TX-PRO-ABCD-9K2M'), 'TX-PRO-••••-9K2M');
 });
 
 test('sqlString handles NULL, NUL byte stripping, and single-quote escaping', () => {
@@ -69,6 +79,7 @@ test('parseArgs defaults to --remote and supports --local, --unredeemed, and val
 
 test('buildExportQuery selects required columns, aliases notes AS note, and filters --unredeemed', () => {
   const allActive = buildExportQuery({ unredeemed: false });
+  assert.match(allActive, /COALESCE\(c\.code_preview, c\.code\) AS code/);
   assert.match(allActive, /c\.status = 'ACTIVE'/);
   assert.match(allActive, /LEFT JOIN users u ON u\.id = c\.redeemed_by_user_id/);
   assert.match(allActive, /d\.is_active = 1 AND d\.revoked_at IS NULL/);

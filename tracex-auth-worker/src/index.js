@@ -2,6 +2,7 @@
  * TraceX Litar Broad — Community Auth & Coupon Entitlement Worker
  * Pure Cloudflare Workers ESM using Web Crypto (`crypto.subtle`) and D1.
  */
+import { renderAdminPanelHtml } from './admin-panel.js';
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -239,20 +240,107 @@ function isExpiredIso(isoString, nowMs = Date.now()) {
   return nowMs >= ts;
 }
 
-function generateCouponCode(prefix = 'TX') {
-  const cleanPrefix =
-    String(prefix || 'TX')
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
-      .slice(0, 6) || 'TX';
-  const rand = new Uint8Array(12);
-  crypto.getRandomValues(rand);
-  const chars = [];
-  for (let i = 0; i < rand.length; i++) {
-    chars.push(COUPON_ALPHABET[rand[i] % COUPON_ALPHABET.length]);
+export async function sha256Hex(value) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', textEncoder.encode(String(value ?? ''))));
+  let hex = '';
+  for (let i = 0; i < digest.length; i++) {
+    hex += digest[i].toString(16).padStart(2, '0');
   }
-  const joined = chars.join('');
-  return `${cleanPrefix}-${joined.slice(0, 4)}-${joined.slice(4, 8)}-${joined.slice(8, 12)}`;
+  return hex;
+}
+
+export async function hashCouponCode(code) {
+  return sha256Hex(normalizeCouponCode(code));
+}
+
+export function formatStoredCode(codeHash) {
+  return `sha256:${codeHash}`;
+}
+
+export function maskCouponCode(code) {
+  const normalized = normalizeCouponCode(code);
+  if (!normalized || normalized.startsWith('SHA256:')) return 'TX-PRO-••••';
+  const parts = normalized.split('-').filter(Boolean);
+  if (parts.length <= 1) {
+    const tail = normalized.slice(-4);
+    return `••••-${tail}`;
+  }
+  const last = parts[parts.length - 1];
+  const masked = parts.slice(0, -1).map((seg, idx) => {
+    if (idx === 0) return seg;
+    if (idx === 1 && parts.length >= 4 && seg.length <= 5) return seg;
+    return '••••';
+  });
+  return [...masked, last].join('-');
+}
+
+export function displayCouponCode(row) {
+  if (!row) return 'TX-PRO-••••';
+  if (row.code_preview) return String(row.code_preview);
+  if (row.codePreview) return String(row.codePreview);
+  if (row.code && !String(row.code).toLowerCase().startsWith('sha256:')) {
+    return maskCouponCode(row.code);
+  }
+  return 'TX-PRO-••••';
+}
+
+function generateCouponCode(prefix = 'TX-PRO') {
+  const cleanPrefix =
+    String(prefix ?? 'TX-PRO')
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]/g, '')
+      .replace(/^-+|-+$/g, '')
+      .replace(/-{2,}/g, '-')
+      .slice(0, 12) || 'TX-PRO';
+
+  const hasHyphen = cleanPrefix.includes('-');
+  const randomLen = hasHyphen ? 8 : 12;
+  const rand = new Uint8Array(randomLen);
+  crypto.getRandomValues(rand);
+  let chars = '';
+  for (let i = 0; i < rand.length; i++) {
+    chars += COUPON_ALPHABET[rand[i] & 31];
+  }
+  return hasHyphen
+    ? `${cleanPrefix}-${chars.slice(0, 4)}-${chars.slice(4, 8)}`
+    : `${cleanPrefix}-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+}
+
+async function findCouponByCode(db, rawCode) {
+  const normalized = normalizeCouponCode(rawCode);
+  if (!normalized) return null;
+  const codeHash = await hashCouponCode(normalized);
+  const stored = formatStoredCode(codeHash);
+  return db
+    .prepare(
+      `SELECT id, code, code_hash, code_preview, tier, max_devices, entitlement_days,
+              status, expires_at, redeemed_by_user_id, redeemed_at, notes, created_at, revoked_at
+       FROM activation_coupons
+       WHERE code_hash = ? OR code = ? OR code = ?
+       LIMIT 1`,
+    )
+    .bind(codeHash, stored, normalized)
+    .first();
+}
+
+function resolveEntitlementDaysForCoupon(coupon, env) {
+  const raw = coupon?.entitlement_days ?? coupon?.entitlementDays;
+  const parsed = Number.parseInt(String(raw ?? ''), 10);
+  if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 365) return parsed;
+  return parseEntitlementDays(env);
+}
+
+function htmlResponse(status, html) {
+  const headers = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy':
+      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  });
+  return new Response(html, { status, headers });
 }
 
 async function requireAdmin(request, env) {
@@ -359,7 +447,7 @@ async function getDeviceSlotsForUser(db, userId) {
 }
 
 async function issueEntitlement(env, user, coupon, { deviceId, deviceType, deviceLabel, activeDevicesCount, nowMs = Date.now() }) {
-  const entitlementDays = parseEntitlementDays(env);
+  const entitlementDays = resolveEntitlementDaysForCoupon(coupon, env);
   const nowSec = Math.floor(nowMs / 1000);
   let expSec = nowSec + entitlementDays * 24 * 60 * 60;
   const couponExpiresAt = coupon.expires_at ?? coupon.expiresAt ?? null;
@@ -371,6 +459,7 @@ async function issueEntitlement(env, user, coupon, { deviceId, deviceType, devic
   }
   const expiresAtIso = new Date(expSec * 1000).toISOString();
   const maxDevices = coupon.max_devices ?? coupon.maxDevices ?? 2;
+  const maskedCode = displayCouponCode(coupon);
 
   const entitlementToken = await signJwt(
     {
@@ -378,7 +467,7 @@ async function issueEntitlement(env, user, coupon, { deviceId, deviceType, devic
       email: user.email,
       type: 'entitlement',
       couponId: coupon.id,
-      code: coupon.code,
+      code: maskedCode,
       tier: coupon.tier,
       deviceFingerprint: deviceId,
       deviceId,
@@ -393,13 +482,15 @@ async function issueEntitlement(env, user, coupon, { deviceId, deviceType, devic
     entitlement: {
       userId: user.id,
       couponId: coupon.id,
-      code: coupon.code,
+      code: maskedCode,
+      codePreview: maskedCode,
       tier: coupon.tier,
       deviceFingerprint: deviceId,
       deviceId,
       deviceType,
       deviceLabel: deviceLabel ?? null,
       maxDevices,
+      entitlementDays,
       activeDevices: activeDevicesCount,
       expiresAt: expiresAtIso,
       couponExpiresAt,
@@ -411,7 +502,8 @@ async function issueEntitlement(env, user, coupon, { deviceId, deviceType, devic
 async function getActiveCouponForUser(db, userId, nowIso) {
   const row = await db
     .prepare(
-      `SELECT c.id, c.code, c.tier, c.max_devices, c.status, c.expires_at, c.redeemed_by_user_id, c.redeemed_at,
+      `SELECT c.id, c.code, c.code_preview, c.tier, c.max_devices, c.entitlement_days,
+              c.status, c.expires_at, c.redeemed_by_user_id, c.redeemed_at,
               (SELECT COUNT(*) FROM device_activations d WHERE d.coupon_id = c.id AND d.is_active = 1 AND d.revoked_at IS NULL) AS active_devices
        FROM activation_coupons c
        WHERE c.redeemed_by_user_id = ?
@@ -425,11 +517,14 @@ async function getActiveCouponForUser(db, userId, nowIso) {
 
   if (!row) return null;
   const expiresAt = row.expires_at ?? null;
+  const maskedCode = displayCouponCode(row);
   return {
     id: row.id,
-    code: row.code,
+    code: maskedCode,
+    codePreview: maskedCode,
     tier: row.tier,
     maxDevices: row.max_devices,
+    entitlementDays: row.entitlement_days ?? 14,
     activeDevices: Number(row.active_devices ?? 0),
     status: row.status,
     expiresAt,
@@ -668,9 +763,23 @@ async function handleGenerateCoupons(request, env) {
 
   const count = Number.parseInt(String(body.count ?? 1), 10);
   const maxDevices = Number.parseInt(String(body.maxDevices ?? body.max_devices ?? 2), 10);
-  const tier = String(body.tier ?? 'COMMUNITY').trim().toUpperCase() || 'COMMUNITY';
-  const prefix = String(body.prefix ?? 'TX').trim();
+  const tier = String(body.tier ?? 'PRO').trim().toUpperCase() || 'PRO';
+  const prefix = String(body.prefix ?? 'TX-PRO').trim();
   const notes = body.notes ? String(body.notes).trim().slice(0, 500) : null;
+
+  const rawEntDays = body.entitlementDays ?? body.entitlement_days ?? body.licenseDays ?? body.license_days;
+  let entitlementDays = parseEntitlementDays(env);
+  if (rawEntDays !== undefined && rawEntDays !== null && rawEntDays !== '') {
+    const parsedDays = Number.parseInt(String(rawEntDays), 10);
+    if (!Number.isFinite(parsedDays) || parsedDays < 1 || parsedDays > 365) {
+      return jsonResponse(request, env, 400, {
+        ok: false,
+        error: 'INVALID_ENTITLEMENT_DAYS',
+        message: 'entitlementDays must be 1..365',
+      });
+    }
+    entitlementDays = parsedDays;
+  }
 
   if (!Number.isFinite(count) || count < 1 || count > 100) {
     return jsonResponse(request, env, 400, { ok: false, error: 'INVALID_COUNT', message: 'count must be 1..100' });
@@ -702,28 +811,36 @@ async function handleGenerateCoupons(request, env) {
 
   const createdAt = new Date().toISOString();
   const coupons = [];
-  const usedCodes = new Set();
+  const usedHashes = new Set();
 
   for (let i = 0; i < count; i++) {
     let inserted = null;
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = generateCouponCode(prefix);
-      if (usedCodes.has(code)) continue;
+      const codeHash = await hashCouponCode(code);
+      if (usedHashes.has(codeHash)) continue;
+      const storedCode = formatStoredCode(codeHash);
+      const codePreview = maskCouponCode(code);
       const id = crypto.randomUUID();
       try {
         await env.DB
           .prepare(
-            `INSERT INTO activation_coupons (id, code, tier, max_devices, status, expires_at, notes, created_at)
-             VALUES (?, ?, ?, ?, 'ACTIVE', ?, ?, ?)`,
+            `INSERT INTO activation_coupons
+               (id, code, code_hash, code_preview, tier, max_devices, entitlement_days, status, expires_at, notes, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?, ?)`,
           )
-          .bind(id, code, tier, maxDevices, expiresAt, notes, createdAt)
+          .bind(id, storedCode, codeHash, codePreview, tier, maxDevices, entitlementDays, expiresAt, notes, createdAt)
           .run();
-        usedCodes.add(code);
+        usedHashes.add(codeHash);
         inserted = {
           id,
           code,
+          codePreview,
+          codeHashPrefix: codeHash.slice(0, 12),
           tier,
           maxDevices,
+          entitlementDays,
+          slotLimit: { desktop: 1, mobile: maxDevices >= 2 ? 1 : 0 },
           status: 'ACTIVE',
           expiresAt,
           notes,
@@ -742,7 +859,175 @@ async function handleGenerateCoupons(request, env) {
     coupons.push(inserted);
   }
 
-  return jsonResponse(request, env, 201, { ok: true, count: coupons.length, coupons });
+  return jsonResponse(request, env, 201, {
+    ok: true,
+    count: coupons.length,
+    storageMode: 'sha256_hashed',
+    slotPolicy: { desktop: 1, mobile: maxDevices >= 2 ? 1 : 0, maxDevices },
+    coupons,
+  });
+}
+
+async function handleListCoupons(request, env) {
+  const adminErr = await requireAdmin(request, env);
+  if (adminErr) return adminErr;
+  const dbErr = requireDb(request, env);
+  if (dbErr) return dbErr;
+
+  const url = new URL(request.url);
+  const rawStatus = String(url.searchParams.get('status') ?? 'ALL').trim().toUpperCase();
+  const statusFilter = rawStatus === 'ACTIVE' || rawStatus === 'REVOKED' ? rawStatus : 'ALL';
+  const rawRedeemed = String(url.searchParams.get('redeemed') ?? 'all').trim().toLowerCase();
+  const redeemedFilter = rawRedeemed === 'true' || rawRedeemed === 'false' ? rawRedeemed : 'all';
+  const search = String(url.searchParams.get('q') ?? '').trim().toLowerCase();
+  const rawLimit = Number.parseInt(String(url.searchParams.get('limit') ?? '50'), 10);
+  const rawOffset = Number.parseInt(String(url.searchParams.get('offset') ?? '0'), 10);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(200, rawLimit)) : 50;
+  const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
+
+  const [couponsRes, devicesRes] = await Promise.all([
+    env.DB
+      .prepare(
+        `SELECT c.id, c.code, c.code_hash, c.code_preview, c.tier, c.max_devices, c.entitlement_days,
+                c.status, c.expires_at, c.redeemed_by_user_id, c.redeemed_at, c.notes, c.created_at, c.revoked_at,
+                u.email AS redeemed_by_email, u.name AS redeemed_by_name
+         FROM activation_coupons c
+         LEFT JOIN users u ON u.id = c.redeemed_by_user_id
+         ORDER BY c.created_at DESC, c.id DESC`,
+      )
+      .all(),
+    env.DB
+      .prepare(
+        `SELECT id, coupon_id, device_fingerprint, device_id, device_type, device_name, device_label,
+                activated_at, last_seen_at, is_active, revoked_at
+         FROM device_activations
+         WHERE is_active = 1 AND revoked_at IS NULL
+         ORDER BY last_seen_at DESC, activated_at DESC`,
+      )
+      .all(),
+  ]);
+
+  const rawCoupons = Array.isArray(couponsRes?.results) ? couponsRes.results : [];
+  const rawDevices = Array.isArray(devicesRes?.results) ? devicesRes.results : [];
+
+  const devicesByCoupon = new Map();
+  let activeDesktopSlots = 0;
+  let activeMobileSlots = 0;
+  for (const row of rawDevices) {
+    const dev = formatDeviceRow(row);
+    if (!dev) continue;
+    let bucket = devicesByCoupon.get(row.coupon_id);
+    if (!bucket) {
+      bucket = { desktop: null, mobile: null, count: 0 };
+      devicesByCoupon.set(row.coupon_id, bucket);
+    }
+    bucket.count += 1;
+    if (dev.deviceType === 'mobile') {
+      if (!bucket.mobile) {
+        bucket.mobile = dev;
+        activeMobileSlots += 1;
+      }
+    } else if (!bucket.desktop) {
+      bucket.desktop = dev;
+      activeDesktopSlots += 1;
+    }
+  }
+
+  const nowMs = Date.now();
+  const summary = {
+    total: rawCoupons.length,
+    active: 0,
+    revoked: 0,
+    expired: 0,
+    redeemed: 0,
+    unredeemed: 0,
+    activeDesktopSlots,
+    activeMobileSlots,
+  };
+
+  const normalizedRows = rawCoupons.map(row => {
+    const expired = row.status === 'ACTIVE' && isExpiredIso(row.expires_at, nowMs);
+    const effectiveStatus = row.status === 'REVOKED' ? 'REVOKED' : expired ? 'EXPIRED' : 'ACTIVE';
+    if (effectiveStatus === 'REVOKED') summary.revoked += 1;
+    else if (effectiveStatus === 'EXPIRED') summary.expired += 1;
+    else summary.active += 1;
+
+    if (row.redeemed_by_user_id) summary.redeemed += 1;
+    else summary.unredeemed += 1;
+
+    const bucket = devicesByCoupon.get(row.id) || { desktop: null, mobile: null, count: 0 };
+    const codePreview = displayCouponCode(row);
+    const codeHashPrefix = row.code_hash ? String(row.code_hash).slice(0, 12) : null;
+    const maxDevices = Number(row.max_devices ?? 2);
+    return {
+      id: row.id,
+      code: codePreview,
+      codePreview,
+      codeHashPrefix,
+      tier: row.tier,
+      maxDevices,
+      entitlementDays: Number(row.entitlement_days ?? parseEntitlementDays(env)),
+      status: row.status,
+      effectiveStatus,
+      expiresAt: row.expires_at ?? null,
+      daysRemaining: computeDaysRemaining(row.expires_at ?? null, nowMs),
+      redeemedByUserId: row.redeemed_by_user_id ?? null,
+      redeemedByEmail: row.redeemed_by_email ?? null,
+      redeemedByName: row.redeemed_by_name ?? null,
+      redeemedAt: row.redeemed_at ?? null,
+      notes: row.notes ?? null,
+      createdAt: row.created_at ?? null,
+      revokedAt: row.revoked_at ?? null,
+      slots: {
+        desktop: {
+          deviceType: 'desktop',
+          limit: 1,
+          used: bucket.desktop ? 1 : 0,
+          isActive: Boolean(bucket.desktop),
+          device: bucket.desktop,
+        },
+        mobile: {
+          deviceType: 'mobile',
+          limit: 1,
+          used: bucket.mobile ? 1 : 0,
+          isActive: Boolean(bucket.mobile),
+          device: bucket.mobile,
+        },
+        totalActive: bucket.count,
+        totalLimit: maxDevices,
+      },
+    };
+  });
+
+  const filtered = normalizedRows.filter(item => {
+    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+    if (redeemedFilter === 'true' && !item.redeemedByUserId) return false;
+    if (redeemedFilter === 'false' && item.redeemedByUserId) return false;
+    if (search) {
+      const hay = [
+        item.id,
+        item.codePreview,
+        item.codeHashPrefix ?? '',
+        item.tier,
+        item.redeemedByEmail ?? '',
+        item.notes ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  return jsonResponse(request, env, 200, {
+    ok: true,
+    storageMode: 'sha256_hashed',
+    total: filtered.length,
+    limit,
+    offset,
+    summary,
+    coupons: filtered.slice(offset, offset + limit),
+  });
 }
 
 async function handleRevokeCoupon(request, env) {
@@ -765,8 +1050,14 @@ async function handleRevokeCoupon(request, env) {
   }
 
   const existing = couponId
-    ? await env.DB.prepare('SELECT id, code, tier, max_devices, status, notes, redeemed_by_user_id FROM activation_coupons WHERE id = ?').bind(couponId).first()
-    : await env.DB.prepare('SELECT id, code, tier, max_devices, status, notes, redeemed_by_user_id FROM activation_coupons WHERE code = ?').bind(code).first();
+    ? await env.DB
+        .prepare(
+          `SELECT id, code, code_hash, code_preview, tier, max_devices, entitlement_days, status, notes, redeemed_by_user_id
+           FROM activation_coupons WHERE id = ?`,
+        )
+        .bind(couponId)
+        .first()
+    : await findCouponByCode(env.DB, code);
 
   if (!existing) {
     return jsonResponse(request, env, 404, { ok: false, error: 'COUPON_NOT_FOUND' });
@@ -797,13 +1088,16 @@ async function handleRevokeCoupon(request, env) {
     .bind(nowIso, existing.id)
     .run();
 
+  const maskedCode = displayCouponCode(existing);
   return jsonResponse(request, env, 200, {
     ok: true,
     coupon: {
       id: existing.id,
-      code: existing.code,
+      code: maskedCode,
+      codePreview: maskedCode,
       tier: existing.tier,
       maxDevices: existing.max_devices,
+      entitlementDays: Number(existing.entitlement_days ?? parseEntitlementDays(env)),
       status: 'REVOKED',
       revokedAt: nowIso,
       revokedDevices: Number(revokedDevices?.meta?.changes ?? 0),
@@ -848,13 +1142,24 @@ async function handleRedeemCoupon(request, env) {
     });
   }
 
-  let coupon = await env.DB
-    .prepare(
-      `SELECT id, code, tier, max_devices, status, expires_at, redeemed_by_user_id, redeemed_at
-       FROM activation_coupons WHERE code = ?`,
-    )
-    .bind(code)
-    .first();
+  let coupon = await findCouponByCode(env.DB, code);
+
+  // Allow the authenticated owner of an already-redeemed coupon to activate
+  // their 2nd device (1 desktop + 1 mobile) when UI submits the masked code_preview.
+  if (!coupon) {
+    coupon = await env.DB
+      .prepare(
+        `SELECT id, code, code_hash, code_preview, tier, max_devices, entitlement_days,
+                status, expires_at, redeemed_by_user_id, redeemed_at
+         FROM activation_coupons
+         WHERE redeemed_by_user_id = ?
+           AND UPPER(COALESCE(code_preview, '')) = ?
+           AND status = 'ACTIVE'
+         LIMIT 1`,
+      )
+      .bind(user.id, code)
+      .first();
+  }
 
   if (!coupon) {
     return jsonResponse(request, env, 404, { ok: false, error: 'COUPON_NOT_FOUND' });
@@ -886,7 +1191,8 @@ async function handleRedeemCoupon(request, env) {
 
     coupon = await env.DB
       .prepare(
-        `SELECT id, code, tier, max_devices, status, expires_at, redeemed_by_user_id, redeemed_at
+        `SELECT id, code, code_hash, code_preview, tier, max_devices, entitlement_days,
+                status, expires_at, redeemed_by_user_id, redeemed_at
          FROM activation_coupons WHERE id = ?`,
       )
       .bind(coupon.id)
@@ -1072,7 +1378,7 @@ async function handleVerifyEntitlement(request, env) {
 
   const coupon = await env.DB
     .prepare(
-      `SELECT id, code, tier, max_devices, status, expires_at, redeemed_by_user_id
+      `SELECT id, code, code_preview, tier, max_devices, entitlement_days, status, expires_at, redeemed_by_user_id
        FROM activation_coupons WHERE id = ?`,
     )
     .bind(payload.couponId)
@@ -1126,6 +1432,7 @@ async function handleVerifyEntitlement(request, env) {
     .bind(coupon.id)
     .first();
   const expiresAtIso = new Date(payload.exp * 1000).toISOString();
+  const maskedCode = displayCouponCode(coupon);
 
   return jsonResponse(request, env, 200, {
     ok: true,
@@ -1133,9 +1440,11 @@ async function handleVerifyEntitlement(request, env) {
     entitlement: {
       userId: payload.sub,
       couponId: coupon.id,
-      code: coupon.code,
+      code: maskedCode,
+      codePreview: maskedCode,
       tier: coupon.tier,
       maxDevices: coupon.max_devices,
+      entitlementDays: resolveEntitlementDaysForCoupon(coupon, env),
       activeDevices: Number(countRow?.cnt ?? slots.totalActive),
       deviceFingerprint: tokenDeviceId,
       deviceId: tokenDeviceId,
@@ -1299,8 +1608,14 @@ export async function handleRequest(request, env = {}, deps = {}) {
     if (request.method === 'GET' && path === '/health') {
       return await handleHealth(request, env);
     }
+    if (request.method === 'GET' && path === '/admin') {
+      return htmlResponse(200, renderAdminPanelHtml());
+    }
     if (request.method === 'POST' && path === '/auth/google') {
       return await handleAuthGoogle(request, env, deps);
+    }
+    if (request.method === 'GET' && path === '/admin/coupons') {
+      return await handleListCoupons(request, env);
     }
     if (request.method === 'POST' && path === '/admin/coupons/generate') {
       return await handleGenerateCoupons(request, env);

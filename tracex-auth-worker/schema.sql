@@ -16,8 +16,11 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS activation_coupons (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
-  tier TEXT NOT NULL DEFAULT 'COMMUNITY',
+  code_hash TEXT,
+  code_preview TEXT,
+  tier TEXT NOT NULL DEFAULT 'PRO',
   max_devices INTEGER NOT NULL DEFAULT 2 CHECK (max_devices >= 1),
+  entitlement_days INTEGER NOT NULL DEFAULT 14 CHECK (entitlement_days >= 1 AND entitlement_days <= 365),
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'REVOKED')),
   expires_at TEXT,
   redeemed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
@@ -46,6 +49,8 @@ CREATE TABLE IF NOT EXISTS device_activations (
 CREATE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON activation_coupons(code);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_coupons_code_hash ON activation_coupons(code_hash);
+CREATE INDEX IF NOT EXISTS idx_coupons_status_created ON activation_coupons(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_coupons_redeemed_by ON activation_coupons(redeemed_by_user_id);
 CREATE INDEX IF NOT EXISTS idx_device_activations_coupon ON device_activations(coupon_id);
 CREATE INDEX IF NOT EXISTS idx_device_activations_user ON device_activations(user_id);

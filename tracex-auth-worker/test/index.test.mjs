@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
-import { handleRequest } from '../src/index.js';
+import { handleRequest, hashCouponCode, maskCouponCode } from '../src/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const schemaSql = fs.readFileSync(path.join(here, '../schema.sql'), 'utf8');
@@ -47,6 +47,7 @@ function createD1Adapter() {
   }
 
   return {
+    _sqlite: sqlite,
     prepare(sql) {
       return makeStatement(sql);
     },
@@ -332,7 +333,9 @@ test('Full auth, coupon generate/redeem, max_devices, verify, and revoke flow', 
       deps,
     )
   ).json();
-  assert.equal(auth1Again.activeCoupon?.code, couponCode);
+  assert.equal(auth1Again.activeCoupon?.code, maskCouponCode(couponCode));
+  assert.equal(auth1Again.activeCoupon?.codePreview, maskCouponCode(couponCode));
+  assert.notEqual(auth1Again.activeCoupon?.code, couponCode);
   assert.equal(auth1Again.activeCoupon?.activeDevices, 2);
   assert.equal(auth1Again.slots.totalActive, 2);
   assert.ok(auth1Again.entitlementToken);
@@ -634,6 +637,7 @@ test('Migration 0002_device_slots.sql upgrades v1 device_activations cleanly', a
   sqlite.prepare(`INSERT INTO device_activations (id, coupon_id, user_id, device_fingerprint, device_name, revoked_at) VALUES ('d-revoked', 'c1', 'u1', 'fp-revoked-2', 'Old Laptop', '2026-12-02T00:00:00.000Z')`).run();
 
   sqlite.exec(migrationSql);
+  sqlite.exec(fs.readFileSync(path.join(here, '../migrations/0003_coupon_hashes.sql'), 'utf8'));
 
   const activeRow = sqlite.prepare(`SELECT device_id, device_type, device_label, is_active FROM device_activations WHERE id = 'd-active'`).get();
   assert.equal(activeRow.device_id, 'fp-active-1');
@@ -689,3 +693,337 @@ test('Migration 0002_device_slots.sql upgrades v1 device_activations cleanly', a
   assert.equal(status.slots.desktop.device.deviceLabel, 'Old Bench PC');
   assert.equal(status.slots.mobile.used, 0);
 });
+
+test('SHA-256 hashed storage, TX-PRO defaults, GET /admin/coupons, masked owner 2nd-device redeem, and revoke by id', async () => {
+  const db = createD1Adapter();
+  const env = createEnv(db);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const deps = {
+    verifyGoogleIdToken: makeFakeGoogleVerifier({
+      'tok-owner': {
+        iss: 'https://accounts.google.com',
+        aud: env.GOOGLE_CLIENT_ID,
+        sub: 'sub-owner',
+        email: 'owner@profixer.my',
+        email_verified: true,
+        name: 'Owner',
+        exp: nowSec + 3600,
+      },
+      'tok-other': {
+        iss: 'https://accounts.google.com',
+        aud: env.GOOGLE_CLIENT_ID,
+        sub: 'sub-other',
+        email: 'other@profixer.my',
+        email_verified: true,
+        name: 'Other',
+        exp: nowSec + 3600,
+      },
+    }),
+  };
+
+  // GET /admin/coupons rejects missing/wrong x-admin-key
+  assert.equal((await handleRequest(makeReq('GET', '/admin/coupons'), env, deps)).status, 401);
+  assert.equal(
+    (await handleRequest(makeReq('GET', '/admin/coupons', { headers: { 'x-admin-key': 'bad' } }), env, deps)).status,
+    401,
+  );
+
+  // Generate default TX-PRO coupon (14 days, 2 devices) + custom 30-day batch
+  const genDefRes = await handleRequest(
+    makeReq('POST', '/admin/coupons/generate', {
+      headers: { 'x-admin-key': env.ADMIN_API_KEY },
+      body: { count: 1, notes: 'Batch Bengkel A' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(genDefRes.status, 201);
+  const genDef = await genDefRes.json();
+  assert.equal(genDef.storageMode, 'sha256_hashed');
+  const c1 = genDef.coupons[0];
+  assert.match(c1.code, /^TX-PRO-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+  assert.equal(c1.tier, 'PRO');
+  assert.equal(c1.maxDevices, 2);
+  assert.equal(c1.entitlementDays, 14);
+  assert.equal(c1.codePreview, maskCouponCode(c1.code));
+
+  const genCustomRes = await handleRequest(
+    makeReq('POST', '/admin/coupons/generate', {
+      headers: { 'x-admin-key': env.ADMIN_API_KEY },
+      body: { count: 1, prefix: 'TX-PRO', entitlementDays: 30, expiresInDays: 60, notes: 'VIP 30 hari' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(genCustomRes.status, 201);
+  const c2 = (await genCustomRes.json()).coupons[0];
+  assert.equal(c2.entitlementDays, 30);
+
+  // Inspect raw D1 rows: ZERO plaintext stored anywhere
+  const expectedHash = await hashCouponCode(c1.code);
+  const rawRow = db._sqlite.prepare('SELECT code, code_hash, code_preview, entitlement_days FROM activation_coupons WHERE id = ?').get(c1.id);
+  assert.equal(rawRow.code, `sha256:${expectedHash}`);
+  assert.equal(rawRow.code_hash, expectedHash);
+  assert.equal(rawRow.code_preview, c1.codePreview);
+  assert.equal(rawRow.entitlement_days, 14);
+  assert.notEqual(rawRow.code, c1.code);
+  assert.notEqual(rawRow.code_preview, c1.code);
+
+  // Owner signs in and redeems desktop with plaintext c1.code
+  const ownerAuth = await (
+    await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-owner' } }), env, deps)
+  ).json();
+  const otherAuth = await (
+    await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-other' } }), env, deps)
+  ).json();
+
+  const deskRes = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: { Authorization: `Bearer ${ownerAuth.sessionToken}` },
+      body: { code: c1.code, deviceId: 'desk-1111', deviceType: 'desktop', deviceLabel: 'PC Meja 1' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(deskRes.status, 200);
+  const deskData = await deskRes.json();
+  assert.equal(deskData.entitlement.code, c1.codePreview);
+  assert.equal(deskData.entitlement.daysRemaining, 14);
+
+  // Other user CANNOT redeem using masked preview of owner's coupon or unredeemed c2
+  const stealRes = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: { Authorization: `Bearer ${otherAuth.sessionToken}` },
+      body: { code: c1.codePreview, deviceId: 'thief-0001', deviceType: 'mobile' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(stealRes.status, 404);
+
+  const unredeemedPreview = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: { Authorization: `Bearer ${otherAuth.sessionToken}` },
+      body: { code: c2.codePreview, deviceId: 'thief-0002', deviceType: 'desktop' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(unredeemedPreview.status, 404);
+
+  // Authenticated owner CAN activate 2nd device (mobile) using masked preview submitted by UI
+  const mobRes = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: { Authorization: `Bearer ${ownerAuth.sessionToken}` },
+      body: { code: c1.codePreview, deviceId: 'mob-2222', deviceType: 'mobile', deviceLabel: 'iPad Pro' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(mobRes.status, 200);
+  const mobData = await mobRes.json();
+  assert.equal(mobData.slots.desktop.used, 1);
+  assert.equal(mobData.slots.mobile.used, 1);
+
+  // Custom 30-day coupon gives 30 daysRemaining when redeemed
+  const vipRes = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: { Authorization: `Bearer ${otherAuth.sessionToken}` },
+      body: { code: c2.code, deviceId: 'vip-pc-001', deviceType: 'desktop', deviceLabel: 'PC VIP' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(vipRes.status, 200);
+  assert.equal((await vipRes.json()).entitlement.daysRemaining, 30);
+
+  // GET /admin/coupons returns summary KPIs, slots, and ZERO plaintext codes
+  const listRes = await handleRequest(
+    makeReq('GET', '/admin/coupons', { headers: { 'x-admin-key': env.ADMIN_API_KEY } }),
+    env,
+    deps,
+  );
+  assert.equal(listRes.status, 200);
+  const listRaw = await listRes.text();
+  assert.equal(listRaw.includes(c1.code), false);
+  assert.equal(listRaw.includes(c2.code), false);
+
+  const listData = JSON.parse(listRaw);
+  assert.equal(listData.summary.total, 2);
+  assert.equal(listData.summary.active, 2);
+  assert.equal(listData.summary.redeemed, 2);
+  assert.equal(listData.summary.activeDesktopSlots, 2);
+  assert.equal(listData.summary.activeMobileSlots, 1);
+
+  const row1 = listData.coupons.find(c => c.id === c1.id);
+  assert.equal(row1.slots.desktop.used, 1);
+  assert.equal(row1.slots.mobile.used, 1);
+  assert.equal(row1.redeemedByEmail, 'owner@profixer.my');
+
+  // Search filter works
+  const qRes = await (
+    await handleRequest(
+      makeReq('GET', '/admin/coupons?q=Bengkel', { headers: { 'x-admin-key': env.ADMIN_API_KEY } }),
+      env,
+      deps,
+    )
+  ).json();
+  assert.equal(qRes.total, 1);
+  assert.equal(qRes.coupons[0].id, c1.id);
+
+  // Revoke by couponId revokes coupon & both desktop+mobile slots
+  const revIdRes = await handleRequest(
+    makeReq('POST', '/admin/coupons/revoke', {
+      headers: { 'x-admin-key': env.ADMIN_API_KEY },
+      body: { couponId: c1.id, reason: 'refund' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(revIdRes.status, 200);
+  const revIdData = await revIdRes.json();
+  assert.equal(revIdData.coupon.code, c1.codePreview);
+  assert.equal(revIdData.coupon.revokedDevices, 2);
+
+  // Status filter returns only revoked / active
+  const revList = await (
+    await handleRequest(
+      makeReq('GET', '/admin/coupons?status=REVOKED', { headers: { 'x-admin-key': env.ADMIN_API_KEY } }),
+      env,
+      deps,
+    )
+  ).json();
+  assert.equal(revList.total, 1);
+  assert.equal(revList.coupons[0].id, c1.id);
+  assert.equal(revList.summary.activeDesktopSlots, 1);
+  assert.equal(revList.summary.activeMobileSlots, 0);
+});
+
+test('GET /admin serves standalone Admin Kupon HTML with strict security headers and zero secrets', async () => {
+  const env = createEnv(createD1Adapter());
+  for (const routePath of ['/admin', '/admin/']) {
+    const res = await handleRequest(makeReq('GET', routePath), env);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('Content-Type') || '', /text\/html/i);
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    assert.equal(res.headers.get('X-Frame-Options'), 'DENY');
+    assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer');
+    assert.match(res.headers.get('Content-Security-Policy') || '', /default-src 'none'/);
+
+    const html = await res.text();
+    assert.match(html, /TraceX Admin Kupon/);
+    assert.match(html, /TX-PRO/);
+    assert.equal(html.includes(env.ADMIN_API_KEY), false);
+    assert.equal(html.includes(env.JWT_SECRET), false);
+  }
+});
+
+test('Migration 0003_coupon_hashes.sql upgrades v2 DB and preserves legacy plaintext coupon lookup', async () => {
+  const migrationSql = fs.readFileSync(path.join(here, '../migrations/0003_coupon_hashes.sql'), 'utf8');
+  const statementsOnly = migrationSql.replace(/^\s*--.*$/gm, '');
+  assert.doesNotMatch(statementsOnly, /\bPRAGMA\b/i);
+
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(`
+    CREATE TABLE users (
+      id TEXT PRIMARY KEY,
+      google_sub TEXT NOT NULL UNIQUE,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT,
+      picture TEXT,
+      role TEXT NOT NULL DEFAULT 'USER',
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      last_login_at TEXT
+    );
+    CREATE TABLE activation_coupons (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      tier TEXT NOT NULL DEFAULT 'COMMUNITY',
+      max_devices INTEGER NOT NULL DEFAULT 2 CHECK (max_devices >= 1),
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'REVOKED')),
+      expires_at TEXT,
+      redeemed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      redeemed_at TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      revoked_at TEXT
+    );
+    CREATE TABLE device_activations (
+      id TEXT PRIMARY KEY,
+      coupon_id TEXT NOT NULL REFERENCES activation_coupons(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      device_fingerprint TEXT NOT NULL,
+      device_id TEXT NOT NULL,
+      device_type TEXT NOT NULL DEFAULT 'desktop' CHECK (device_type IN ('desktop', 'mobile')),
+      device_name TEXT,
+      device_label TEXT,
+      activated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      last_seen_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      revoked_at TEXT,
+      UNIQUE(coupon_id, device_fingerprint)
+    );
+  `);
+
+  sqlite.prepare(`INSERT INTO activation_coupons (id, code, tier) VALUES ('leg-1', 'TX-PRO-7777-8888', 'PRO')`).run();
+  sqlite.exec(migrationSql);
+
+  const adapter = {
+    prepare(sql) {
+      function stmtObj(args = []) {
+        return {
+          bind: (...next) => stmtObj(next),
+          first: async () => sqlite.prepare(sql).get(...args) ?? null,
+          all: async () => ({ results: sqlite.prepare(sql).all(...args).map(r => ({ ...r })), success: true }),
+          run: async () => ({ success: true, meta: { changes: Number(sqlite.prepare(sql).run(...args).changes ?? 0) } }),
+        };
+      }
+      return stmtObj();
+    },
+  };
+
+  const env = createEnv(adapter);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const deps = {
+    verifyGoogleIdToken: makeFakeGoogleVerifier({
+      'tok-leg': {
+        iss: 'https://accounts.google.com',
+        aud: env.GOOGLE_CLIENT_ID,
+        sub: 'sub-leg',
+        email: 'leg@profixer.my',
+        email_verified: true,
+        exp: nowSec + 3600,
+      },
+    }),
+  };
+
+  const auth = await (
+    await handleRequest(makeReq('POST', '/auth/google', { body: { idToken: 'tok-leg' } }), env, deps)
+  ).json();
+  const redeemRes = await handleRequest(
+    makeReq('POST', '/coupons/redeem', {
+      headers: { Authorization: `Bearer ${auth.sessionToken}` },
+      body: { code: 'TX-PRO-7777-8888', deviceId: 'leg-pc-01', deviceType: 'desktop' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(redeemRes.status, 200);
+  const redeemData = await redeemRes.json();
+  assert.equal(redeemData.entitlement.code, 'TX-PRO-••••-8888');
+  assert.equal(redeemData.entitlement.entitlementDays, 14);
+
+  const revRes = await handleRequest(
+    makeReq('POST', '/admin/coupons/revoke', {
+      headers: { 'x-admin-key': env.ADMIN_API_KEY },
+      body: { code: 'TX-PRO-7777-8888', reason: 'legacy revoke' },
+    }),
+    env,
+    deps,
+  );
+  assert.equal(revRes.status, 200);
+  assert.equal((await revRes.json()).coupon.status, 'REVOKED');
+});
+
