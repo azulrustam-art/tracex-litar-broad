@@ -188,6 +188,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 8082,
+      allowedHosts: true,
       // Cross-origin isolation — unlocks performance.measureUserAgentSpecificMemory
       // (precise memory stat in the status bar, incl. workers). `credentialless`
       // instead of `require-corp` so cross-origin subresources (OBD images, FZ key
