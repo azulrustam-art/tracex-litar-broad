@@ -13,18 +13,27 @@ const OUT = fileURLToPath(new URL('../dist-offline', import.meta.url));
 const OUT_FILE = 'tracex-litar-broad-offline.html';
 let html = await readFile(join(OUT, 'index.html'), 'utf8');
 
-// Inline the logo/favicon (logo.svg) as a data URI so no external file is needed.
+// Inline the logo/favicon (logo.png) as a data URI so no external file is needed.
 try {
-  const svg = await readFile(join(OUT, 'logo.svg'), 'utf8');
-  const dataUri = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
-  html = html.replace(/href="\.\/logo\.svg"/g, `href="${dataUri}"`);
-  html = html.replace(/"\.\/logo\.svg"/g, `"${dataUri}"`);
+  const logoPng = await readFile(join(OUT, 'logo.png'));
+  const dataUri = 'data:image/png;base64,' + logoPng.toString('base64');
+  html = html.replace(/href="\.\/logo\.png"/g, `href="${dataUri}"`);
+  html = html.replace(/"\.\/logo\.png"/g, `"${dataUri}"`);
 } catch { /* no favicon shipped — fine */ }
+
+// Inline the local A.S.E collaboration banner so the single offline HTML opens
+// straight from file:// with zero external asset failures (source stays clean).
+try {
+  const banner = await readFile(join(OUT, 'ase-collab-banner.webp'));
+  const bannerUri = 'data:image/webp;base64,' + banner.toString('base64');
+  html = html.replace(/"\.\/ase-collab-banner\.webp"/g, `"${bannerUri}"`);
+} catch { /* banner optional if absent */ }
 
 // The single file is a download, not an installable site: an external
 // apple-touch-icon would be the one reference that fails under file://
 // (tests/offline-file.spec.ts asserts zero failed loads).
 html = html.replace(/\s*<link rel="apple-touch-icon"[^>]*>/g, '');
+html = html.replace(/\s*<link[^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>/g, '');
 
 await writeFile(join(OUT, OUT_FILE), html);
 

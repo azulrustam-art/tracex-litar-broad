@@ -81,9 +81,30 @@ func (h *DatabankHandler) SetPdfIndexReset(fn func() error) { h.pdfIndexReset = 
 
 // Scan triggers a background file scan and returns immediately.
 func (h *DatabankHandler) Scan(w http.ResponseWriter, r *http.Request) {
-	status, err := h.scanner.ScanAsync()
+	prefix := strings.TrimSpace(r.URL.Query().Get("prefix"))
+	if prefix == "" && r.Body != nil {
+		var body struct {
+			Prefix string `json:"prefix"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
+			prefix = strings.TrimSpace(body.Prefix)
+		}
+	}
+	var (
+		status databank.ScanStatus
+		err    error
+	)
+	if prefix != "" {
+		status, err = h.scanner.ScanPrefixAsync(prefix)
+	} else {
+		status, err = h.scanner.ScanAsync()
+	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusConflict)
+		code := http.StatusConflict
+		if strings.Contains(err.Error(), "invalid scan prefix") {
+			code = http.StatusBadRequest
+		}
+		http.Error(w, err.Error(), code)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

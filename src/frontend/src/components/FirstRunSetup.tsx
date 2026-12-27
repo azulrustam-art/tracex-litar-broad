@@ -46,7 +46,7 @@ export function FirstRunSetup() {
   // Opened from Settings / the start page it shows regardless of backend
   // state; the automatic case needs a reachable backend that reports a
   // never-indexed library.
-  const auto = backendAvailable && neverIndexed && !fr.skipped && !fr.never && !firstRunStore.automated();
+  const auto = backendAvailable && neverIndexed && !databankStore.partialIndexEnabled && !fr.skipped && !fr.never && !firstRunStore.automated();
   if (!fr.forced && !auto) return null;
   return <FirstRunBody neverIndexed={neverIndexed} />;
 }
@@ -57,7 +57,7 @@ function FirstRunBody({ neverIndexed }: { neverIndexed: boolean }) {
   const [folders, setFolders] = useState<string[] | null>(null);
   const [bind, setBind] = useState(true);
   const [obd, setObd] = useState(true);
-  const [rescan, setRescan] = useState(true);
+  const [rescan, setRescan] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // The mounted top-level folders come from the live browse endpoint, which

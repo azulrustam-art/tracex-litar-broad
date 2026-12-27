@@ -9,6 +9,7 @@ import {
   pickAccentFg,
   pickTextColors,
   accentTextColor,
+  relativeLuminance,
 } from './color-math';
 
 // Re-exported for existing call sites that imported these from themes.ts.
@@ -156,8 +157,8 @@ export function paletteOverrides(p: ThemePalette, global: RenderSettings): Parti
 
 /** Interface chrome shared by the dark schemes (identical to Default's). */
 const DARK_UI: Theme['ui'] = {
-  bgPrimary: '#0a0f18', bgSecondary: '#101826', bgTertiary: '#0d1522', textPrimary: '#e6edf6',
-  textSecondary: '#8b9cb5', accent: '#14b8d4', border: '#1d2a3d', iconBoardBg: '#10b981', iconPdfBg: '#ef4444',
+  bgPrimary: '#0E1416', bgSecondary: '#1B2122', bgTertiary: '#171D1E', textPrimary: '#DEE3E5',
+  textSecondary: '#BCC9CD', accent: '#4DD7F4', border: '#3D494C', iconBoardBg: '#10B981', iconPdfBg: '#C83B3B',
 };
 
 export const THEMES: Record<string, Theme> = {
@@ -167,26 +168,26 @@ export const THEMES: Record<string, Theme> = {
     // Keep ui.* values mirrored to :root in src/frontend/src/index.css
     // so the first paint (before themeStore.init()) doesn't flash.
     ui: {
-      bgPrimary:     '#0a0f18',
-      bgSecondary:   '#101826',
-      bgTertiary:    '#0d1522',
-      textPrimary:   '#e6edf6',
-      textSecondary: '#8b9cb5',
-      accent:        '#14b8d4',
-      border:        '#1d2a3d',
-      iconBoardBg:   '#10b981',
-      iconPdfBg:     '#ef4444',
+      bgPrimary:     '#0E1416',
+      bgSecondary:   '#1B2122',
+      bgTertiary:    '#171D1E',
+      textPrimary:   '#DEE3E5',
+      textSecondary: '#BCC9CD',
+      accent:        '#4DD7F4',
+      border:        '#3D494C',
+      iconBoardBg:   '#10B981',
+      iconPdfBg:     '#C83B3B',
     },
     board: {
-      canvasBackground:   '#06090f',
+      canvasBackground:   '#090F11',
       boardFill:          '#ffffff',
-      outline:            '#14b8d4',
+      outline:            '#4DD7F4',
       selection:          '#ffe633',
       butterflySelection: '#38bdf8',
       labelText:          '#ffffff',
       labelPart:          '#d4dfee',
       labelNet:           '#7dd3fc',
-      netLabelBg:         '#06090f',
+      netLabelBg:         '#090F11',
       netLabelBgOpacity:  0.72,
     },
     // Default theme = no overrides. Whatever the user has configured wins.
@@ -257,8 +258,8 @@ export const THEMES: Record<string, Theme> = {
     // pins are one family. Red means power only; the underside is warm brown
     // (violet is taken by the on/off pins).
     ui: {
-      bgPrimary: '#eceef1', bgSecondary: '#dee0e3', bgTertiary: '#dde0e4', textPrimary: '#1c1f24',
-      textSecondary: '#5b616b', accent: '#2f6db5', border: '#c2c5c9', iconBoardBg: '#3f9142', iconPdfBg: '#c0392b',
+      bgPrimary: '#F5FAFC', bgSecondary: '#E9EFF1', bgTertiary: '#EFF4F6', textPrimary: '#171D1E',
+      textSecondary: '#3F484A', accent: '#00687A', border: '#BFC8CB', iconBoardBg: '#10B981', iconPdfBg: '#BA1A1A',
     },
     board: {
       canvasBackground: '#e6e8eb', boardFill: '#ffffff', outline: '#5d6672',
@@ -589,6 +590,11 @@ export function applyThemeToDOM(theme: Theme, overrides: Partial<UiOverrides> = 
   // stays readable when the background knob (or a light theme) flips the base
   // from dark to light. Dark backgrounds reproduce the historical pair, so
   // existing dark themes are unchanged.
+  const isLight = relativeLuminance(effBg) > 0.5;
+  if (typeof root.setAttribute === 'function') {
+    root.setAttribute('data-color-scheme', isLight ? 'light' : 'dark');
+  }
+  root.style.colorScheme = isLight ? 'light' : 'dark';
   const text = pickTextColors(effBg);
   root.style.setProperty('--text-primary',   text.primary);
   root.style.setProperty('--text-secondary', text.secondary);

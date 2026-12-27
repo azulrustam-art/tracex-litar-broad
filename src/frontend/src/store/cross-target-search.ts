@@ -18,7 +18,7 @@ import { looseMatcher } from './loose-match';
  * or not loaded.
  */
 export function countInBoardTab(term: string, tabId: number): number {
-  const t = term.trim().toLowerCase();
+  const t = (term ?? '').trim().toLowerCase();
   if (!t) return 0;
   const tab = boardStore.getTab(tabId);
   if (!tab?.board) return 0;
@@ -27,23 +27,30 @@ export function countInBoardTab(term: string, tabId: number): number {
   // the count promises what the board will light.
   const m = looseMatcher(t);
   let count = 0;
-  for (const p of tab.board.parts) {
-    if (m.test(p.name)) count++;
+  for (const p of tab.board.parts ?? []) {
+    if (p?.name && m.test(p.name)) count++;
   }
-  for (const [name] of tab.board.nets) {
-    if (m.test(name)) count++;
+  const nets = tab.board.nets;
+  if (nets && typeof nets[Symbol.iterator] === 'function') {
+    for (const [name] of nets) {
+      if (name && m.test(name)) count++;
+    }
   }
   return count;
 }
 
 /**
  * Count substring matches of `term` in the given PDF's extracted text.
- * Delegates to the existing pdfStore helper.
+ * Delegates to the existing pdfStore helper; returns 0 safely when index/PDF is missing.
  */
 export function countInPdf(term: string, fileName: string): number {
-  const t = term.trim().toLowerCase();
-  if (!t) return 0;
-  return pdfStore.countTextMatches(fileName, t);
+  const t = (term ?? '').trim().toLowerCase();
+  if (!t || !fileName) return 0;
+  try {
+    return pdfStore.countTextMatches(fileName, t) ?? 0;
+  } catch {
+    return 0;
+  }
 }
 
 /**

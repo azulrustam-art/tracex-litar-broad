@@ -6,8 +6,14 @@ import { databankStore } from '../../store/databank-store';
 import { isLiteBuild } from '../../store/build-mode';
 import { fileInputRefs } from '../../store/file-inputs';
 import { boardStore } from '../../store/board-store';
-import { IconShieldCheck, IconUpload, IconUserCircle } from '@tabler/icons-react';
-import { communityAuthStore, useCommunityAuth } from '../../store/community-auth-store';
+import { IconUpload } from '@tabler/icons-react';
+import { MaterialSymbol } from '../MaterialSymbol';
+import {
+  communityAuthStore,
+  computeDaysRemaining,
+  useCommunityAuth,
+  type DeviceSlotSummary,
+} from '../../store/community-auth-store';
 import { pdfStore } from '../../store/pdf-store';
 import { updateStore } from '../../store/update-store';
 import { renderSettingsStore, type RenderSettings } from '../../store/render-settings';
@@ -242,7 +248,7 @@ function Banner() {
     <header className="home-banner">
       <div className="home-banner-hero">
         <div className="home-banner-logo-wrap">
-          <img src="./logo.svg" alt="" className="home-banner-logo" width={60} height={60} />
+          <img src="./logo.png" alt="" className="home-banner-logo" width={60} height={60} />
         </div>
         <div className="home-banner-copy">
           <h1 className="home-banner-title" translate="no">{BRAND_NAME}</h1>
@@ -1212,7 +1218,7 @@ function HomeLanguageCard() {
     <div className="ui-scale-full home-quality-card home-language-card" data-testid="home-language-card">
       <div className="ui-scale-full-label">
         <span>{/* i18n: start page card title */ t('home.language.title', 'Language')}</span>
-        {lang !== 'en' && lang !== 'ms' && (
+        {lang !== 'en' && lang !== 'ms' && lang !== 'id' && (
           <span className="ui-scale-full-readout home-language-readout">
             {/* i18n: readout on the language card: the translation was made by machine and is being reviewed */ t('home.language.machine', 'machine translation')}
           </span>
@@ -1240,7 +1246,11 @@ function HomeLanguageCard() {
 function HomeThemeCard() {
   const t = useT();
   const activeId = useThemeId();
-  const list = themeStore.list();
+  const rawList = themeStore.list();
+  const list = [
+    ...rawList.filter((th) => th.id === 'default'),
+    ...rawList.filter((th) => th.id !== 'default'),
+  ];
   const activeTheme = themeStore.activeTheme();
   const activeRef = themeDisplayName(activeTheme);
   const activeLabel = activeRef ? t(activeRef) : activeTheme.label;
@@ -1268,7 +1278,7 @@ function HomeThemeCard() {
               <span
                 className="home-theme-dot"
                 aria-hidden="true"
-                style={{ background: th.board.canvasBackground, borderColor: th.ui.accent }}
+                style={{ background: th.board.canvasBackground, borderColor: activeId === th.id ? 'currentColor' : th.ui.accent }}
               />
               <span>{label}</span>
             </button>
@@ -1280,13 +1290,17 @@ function HomeThemeCard() {
 }
 
 /**
- * Prominent Community Account & Google Sign-In card at the top of the start
- * page so users can immediately sign in, activate TX-PRO coupons, and manage
- * their 1 PC + 1 Tablet/HP slots without hunting for the toolbar badge.
+ * Prominent technician login & license activation card at the top of the start
+ * page supporting all 3 launcher states inline (`logged_out`, `signed_in_free`
+ * with TX-PRO coupon form, and `pro_active` with PC + Tablet/HP slot panels and
+ * Release Slot). Uses zero "Community" / "Akaun Komuniti" copy.
  */
 function HomeCommunityAccountCard() {
   const t = useT();
   const auth = useCommunityAuth();
+  const [couponInput, setCouponInput] = useState('');
+  const [notice, setNotice] = useState('');
+
   const isPro = auth.accountState === 'pro_active';
   const isFree = auth.accountState === 'signed_in_free';
 
@@ -1296,50 +1310,226 @@ function HomeCommunityAccountCard() {
       ? t('community.state.free', 'No Active License')
       : t('community.home.loggedOut', 'Not signed in');
 
+  const validUntilIso = auth.entitlement?.expiresAt ?? auth.activeCoupon?.expiresAt ?? null;
+  const daysRemaining =
+    auth.entitlement?.daysRemaining ??
+    auth.activeCoupon?.daysRemaining ??
+    computeDaysRemaining(validUntilIso);
+
+  const slotDisplayName = (slotType: DeviceSlotSummary['deviceType']) =>
+    slotType === 'mobile'
+      ? t('community.slots.mobileTitle', 'Tablet / Phone')
+      : t('community.slots.desktopTitle', 'PC / Desktop');
+
+  const handleRedeem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNotice('');
+    const ok = await communityAuthStore.redeemCoupon(couponInput);
+    if (ok) {
+      setCouponInput('');
+      setNotice(t('community.notice.redeemed', 'License activated for this device.'));
+    }
+  };
+
+  const handleRelease = async (slotType: DeviceSlotSummary['deviceType']) => {
+    setNotice('');
+    const ok = await communityAuthStore.releaseDeviceSlot(slotType);
+    if (ok) {
+      setNotice(t('community.notice.slotReleased', '{slot} slot released.', { slot: slotDisplayName(slotType) }));
+    }
+  };
+
+  const handleLogout = () => {
+    setNotice('');
+    setCouponInput('');
+    communityAuthStore.logoutClearSession();
+  };
+
+  const renderInlineSlot = (slot: DeviceSlotSummary) => {
+    const isDesktop = slot.deviceType === 'desktop';
+    const occupied = slot.isActive && slot.used > 0;
+    const releasing = auth.releasingSlot === slot.deviceType;
+    return (
+      <div
+        key={slot.deviceType}
+        className={`home-community-slot ${occupied ? 'is-occupied' : 'is-empty'}`}
+        data-testid={`home-slot-${slot.deviceType}`}
+      >
+        <div className="home-community-slot-head">
+          <span className="home-community-slot-title">
+            <MaterialSymbol name={isDesktop ? 'computer' : 'smartphone'} size={15} />
+            <span>{slotDisplayName(slot.deviceType)}</span>
+          </span>
+          <span className={`community-slot-pill ${occupied ? 'is-occupied' : 'is-empty'}`}>
+            {occupied
+              ? t('community.slots.activeCount', '1/1 Active')
+              : t('community.slots.emptyCount', '0/1 Empty')}
+          </span>
+        </div>
+        <div className="home-community-slot-desc">
+          {occupied && slot.device
+            ? slot.device.deviceLabel
+            : t('community.slots.emptyDesc', 'Available for activation.')}
+        </div>
+        <button
+          type="button"
+          className="home-community-slot-release"
+          data-testid={`home-release-${slot.deviceType}`}
+          disabled={!occupied || auth.busy || releasing}
+          onClick={() => void handleRelease(slot.deviceType)}
+        >
+          <MaterialSymbol name="delete" size={14} />
+          <span>
+            {releasing
+              ? t('community.slots.releasing', 'Releasing…')
+              : t('community.slots.release', 'Release Slot')}
+          </span>
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div
       className={`ui-scale-full home-quality-card home-community-card ${isPro ? 'is-pro' : isFree ? 'is-free' : 'is-logged-out'}`}
       data-testid="home-community-card"
+      data-account-state={auth.accountState}
     >
-      <div className="ui-scale-full-label">
-        <span className="home-community-title">
-          {isPro ? <IconShieldCheck size={15} stroke={1.9} /> : <IconUserCircle size={15} stroke={1.85} />}
-          <span>{t('community.modal.title', 'TraceX Login')}</span>
-        </span>
-        <span className={`ui-scale-full-readout home-community-readout ${isPro ? 'is-pro' : ''}`}>
-          {statusText}
-        </span>
-      </div>
-      <div className="home-community-body">
-        <div className="ui-scale-full-hint home-community-desc">
-          {isPro ? (
-            <>
-              <strong translate="no">{auth.user?.email}</strong>
-              {' · '}
-              <span translate="no">
-                PC {auth.slots.desktop.used}/1 · HP {auth.slots.mobile.used}/1
+      <div className="home-community-top">
+        <div className="home-community-main">
+          <div className="home-community-head">
+            <MaterialSymbol
+              name={isPro ? 'verified_user' : isFree ? 'key' : 'account_circle'}
+              size={18}
+              className="home-community-icon"
+            />
+            {isPro && (
+              <span className="community-pro-badge" translate="no">
+                {t('community.badge.pro', 'PRO')}
               </span>
-            </>
-          ) : isFree ? (
-            t('community.home.descFree', 'Signed in as {email}. Enter your TX-PRO license coupon to unlock PRO slots.', {
-              email: auth.user?.email ?? '',
-            })
-          ) : (
-            t('community.home.descLoggedOut', 'License & device activation — sign in with Google and enter your TX-PRO key (1 PC + 1 Tablet / Phone).')
+            )}
+            <span className="home-community-title">{t('community.modal.title', 'TraceX Login')}</span>
+            <span className={`home-community-status-pill ${isPro ? 'is-pro' : isFree ? 'is-free' : 'is-logged-out'}`}>
+              {statusText}
+            </span>
+          </div>
+          <div className="ui-scale-full-hint home-community-desc">
+            {isPro ? (
+              <>
+                <strong translate="no">{auth.user?.email}</strong>
+                {daysRemaining !== null ? ` · ${t('community.pro.daysLeft', '{days} day(s) left', { days: daysRemaining })}` : ''}
+                {' · '}
+                <span translate="no">
+                  PC {auth.slots.desktop.used}/1 · HP {auth.slots.mobile.used}/1
+                </span>
+              </>
+            ) : isFree ? (
+              t('community.home.descFree', 'Signed in as {email}. Enter your TX-PRO license coupon to unlock PRO slots.', {
+                email: auth.user?.email ?? '',
+              })
+            ) : (
+              t('community.home.descLoggedOut', 'License & device activation — sign in with Google and enter your TX-PRO key (1 PC + 1 Tablet / Phone).')
+            )}
+          </div>
+        </div>
+        <div className="home-community-actions">
+          <button
+            type="button"
+            className={`home-quality-btn home-community-action-btn${isPro || isFree ? '' : ' active'}`}
+            data-testid="home-community-open-btn"
+            onClick={() => communityAuthStore.openModal()}
+          >
+            <MaterialSymbol name={isPro || isFree ? 'settings' : 'login'} size={16} />
+            <span>
+              {isPro || isFree
+                ? t('community.home.manageAccount', 'Manage License & Devices')
+                : t('community.home.openSignIn', 'Login / Activate License')}
+            </span>
+          </button>
+          {(isPro || isFree) && (
+            <button
+              type="button"
+              className="home-community-logout-btn"
+              data-testid="home-community-logout-btn"
+              onClick={handleLogout}
+            >
+              <MaterialSymbol name="logout" size={14} />
+              <span>{t('community.actions.logoutShort', 'Sign out')}</span>
+            </button>
           )}
         </div>
-        <button
-          type="button"
-          className="home-quality-btn active home-community-action-btn"
-          data-testid="home-community-open-btn"
-          onClick={() => communityAuthStore.openModal()}
-        >
-          {isPro || isFree
-            ? t('community.home.manageAccount', 'Manage License & Devices')
-            : t('community.home.openSignIn', 'Login / Activate License')}
-        </button>
       </div>
+
+      {auth.error && (
+        <div className="home-community-notice is-error" data-testid="home-community-error" role="alert">
+          <MaterialSymbol name="warning" size={14} />
+          <span>{t('community.error.generic', 'Request failed ({code}).', { code: auth.error.code })}</span>
+        </div>
+      )}
+      {notice && !auth.error && (
+        <div className="home-community-notice is-success" data-testid="home-community-notice">
+          <MaterialSymbol name="check_circle" size={14} />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {isFree && (
+        <form
+          className="home-community-redeem-form"
+          data-testid="home-coupon-form"
+          onSubmit={e => void handleRedeem(e)}
+        >
+          <input
+            type="text"
+            className="home-community-coupon-input"
+            data-testid="home-coupon-input"
+            placeholder="TX-PRO-XXXX-XXXX"
+            value={couponInput}
+            onChange={e => setCouponInput(e.target.value.toUpperCase())}
+            onKeyDown={e => e.stopPropagation()}
+            disabled={auth.busy}
+          />
+          <button
+            type="submit"
+            className="home-quality-btn active home-community-redeem-btn"
+            data-testid="home-coupon-submit"
+            disabled={auth.busy || !couponInput.trim()}
+          >
+            {t('community.redeem.button', 'Activate')}
+          </button>
+        </form>
+      )}
+
+      {isPro && (
+        <div className="home-community-slots" data-testid="home-community-slots">
+          {renderInlineSlot(auth.slots.desktop)}
+          {renderInlineSlot(auth.slots.mobile)}
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * Local optimized A.S.E Tech Academy collaboration banner (zero base64 in source;
+ * `pack-offline.mjs` inlines it only inside the single-file offline HTML bundle).
+ */
+function HomeAseBanner() {
+  return (
+    <section
+      className="home-ase-banner"
+      data-testid="home-ase-banner"
+      aria-label="Banner Kolaborasi A.S.E Tech Academy"
+    >
+      <img
+        src="./ase-collab-banner.webp"
+        alt="A.S.E Tech Academy — Jom Berkolaborasi! Bersama Kita Cipta Impak Untuk Masa Depan"
+        className="home-ase-banner-img"
+        width={1280}
+        height={533}
+        loading="eager"
+      />
+    </section>
   );
 }
 
@@ -1358,6 +1548,7 @@ export function HomeBackdrop() {
           <Banner />
           <div className="home-ui-scale-row">
             <HomeCommunityAccountCard />
+            <HomeAseBanner />
             <HomeThemeCard />
             <HomeLanguageCard />
             <InterfaceScaleSlider />

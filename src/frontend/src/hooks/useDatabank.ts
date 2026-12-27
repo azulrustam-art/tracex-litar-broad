@@ -1,6 +1,7 @@
 import { databankStore } from '../store/databank-store';
 import { createStoreHook } from './createStoreHook';
 import type { FolderLibraryState } from '../store/folder-library';
+import type { PartialIndexState } from '../store/partial-index-config';
 import type { DatabankFile, FileDetail, FolderNode, ScanStatus, SearchResult, ViewMode, DatabankStats, BrowseResult, RecentItem, LoadStatus, PdfIndexProgress, PdfIndexStats, DedupProgress, DedupStats, BackendState } from '../store/databank-store';
 
 // `metadataTree`/`modelTree` are deliberately NOT in the snapshot. Including
@@ -54,6 +55,7 @@ interface DatabankSnapshot {
   dedupProgress: DedupProgress | null;
   dedupStats: DedupStats | null;
   pendingPdfSearch: { query: string; scope: 'all' | 'donor' } | null;
+  partialIndex: PartialIndexState;
 }
 
 export const useDatabank = createStoreHook<DatabankSnapshot>(databankStore, () => ({
@@ -97,4 +99,5 @@ export const useDatabank = createStoreHook<DatabankSnapshot>(databankStore, () =
   dedupProgress: databankStore._dedupProgress,
   dedupStats: databankStore._dedupStats,
   pendingPdfSearch: databankStore.pendingPdfSearch,
+  partialIndex: databankStore.partialIndexState,
 }));

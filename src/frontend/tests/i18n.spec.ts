@@ -11,21 +11,21 @@ import { test, expect, type Page } from '@playwright/test';
 
 const rail = (page: Page, id: string) => page.locator(`[data-testid="activity-rail"] [data-sidebar-tab="${id}"]`);
 
-test.use({ locale: 'de-DE' });
+test.use({ locale: 'id-ID' });
 
-test('WebDriver defaults to English even with a German browser locale', async ({ page }) => {
+test('WebDriver defaults to English even with an Indonesian browser locale', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(rail(page, 'library')).toHaveAttribute('aria-label', 'Library');
   await expect(page.getByTestId('statusbar')).toContainText('Supports');
 });
 
-test('?lang=de translates the rail and the status bar', async ({ page }) => {
-  await page.goto('/?lang=de');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await expect(rail(page, 'library')).toHaveAttribute('aria-label', 'Bibliothek');
-  await expect(rail(page, 'settings')).toHaveAttribute('aria-label', 'Einstellungen');
-  await expect(page.getByTestId('statusbar')).toContainText('unterstützt die Formate');
+test('?lang=id translates the rail and the status bar', async ({ page }) => {
+  await page.goto('/?lang=id');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(rail(page, 'library')).toHaveAttribute('aria-label', 'Pustaka');
+  await expect(rail(page, 'settings')).toHaveAttribute('aria-label', 'Pengaturan');
+  await expect(page.getByTestId('statusbar')).toContainText('TraceX Litar Broad');
 });
 
 test('the Settings picker switches live, without a navigation, and the choice persists', async ({ page }) => {
@@ -54,13 +54,13 @@ test('the Settings picker switches live, without a navigation, and the choice pe
 });
 
 test('the shortcuts cheat sheet reads the registry through the language', async ({ page }) => {
-  await page.goto('/?lang=de');
+  await page.goto('/?lang=id');
   // The `?` listener is mounted by React; wait for the app before pressing.
-  await expect(rail(page, 'library')).toHaveAttribute('aria-label', 'Bibliothek');
+  await expect(rail(page, 'library')).toHaveAttribute('aria-label', 'Pustaka');
   await page.keyboard.press('Shift+?');
   const sheet = page.locator('.shortcuts-overlay');
   await expect(sheet).toBeVisible();
-  await expect(sheet).toContainText('Tastenkürzel');
-  await expect(sheet).toContainText('Datei öffnen');
-  await expect(sheet).toContainText('WSAD-Navigation');
+  await expect(sheet).toContainText('Pintasan Keyboard');
+  await expect(sheet).toContainText('Buka File');
+  await expect(sheet).toContainText('WSAD');
 });

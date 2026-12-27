@@ -106,6 +106,9 @@ function buildAuthPageHtml({ clientId, state, origin }) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TraceX Litar Broad — Google Sign-In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&family=Instrument+Sans:wght@400;500;600&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root { color-scheme: dark; }
     body {
@@ -114,50 +117,59 @@ function buildAuthPageHtml({ clientId, state, origin }) {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #0b1019;
-      color: #e6edf7;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0E1416;
+      color: #DEE3E5;
+      font-family: "Instrument Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       padding: 20px;
     }
     .card {
       width: min(440px, 100%);
-      background: #131b29;
-      border: 1px solid #263248;
+      background: #171D1E;
+      border: 1px solid rgba(61, 73, 76, 0.4);
       border-radius: 12px;
       padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
     }
     .brand {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.08em;
-      color: #38bdf8;
+      color: #4DD7F4;
       margin-bottom: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    h1 { margin: 0 0 8px; font-size: 19px; }
-    p { margin: 0 0 18px; font-size: 13.5px; line-height: 1.5; color: #a7b4c9; }
+    h1 {
+      margin: 0 0 8px;
+      font-family: "Afacad Flux", "Instrument Sans", sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    p { margin: 0 0 18px; font-size: 13px; line-height: 1.5; color: #BCC9CD; }
     #g-btn { min-height: 44px; display: flex; justify-content: center; margin-bottom: 14px; }
     .status {
       min-height: 20px;
-      font-size: 13px;
-      margin: 8px 0 14px;
-      color: #a7b4c9;
-    }
-    .status.ok { color: #34d399; }
-    .status.err { color: #f87171; }
-    .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .origin { font-size: 11px; color: #6e7d96; font-family: ui-monospace, monospace; }
-    button.cancel {
-      border: 1px solid #334155;
-      background: transparent;
-      color: #cbd5e1;
-      border-radius: 7px;
-      padding: 7px 14px;
       font-size: 12.5px;
-      cursor: pointer;
+      margin: 8px 0 14px;
+      color: #BCC9CD;
     }
-    button.cancel:hover { background: #1e293b; }
+    .status.ok { color: #10B981; }
+    .status.err { color: #FFB4AB; }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .origin { font-size: 11px; color: #869397; font-family: "Source Code Pro", ui-monospace, monospace; }
+    button.cancel {
+      border: 1px solid rgba(61, 73, 76, 0.65);
+      background: #1B2122;
+      color: #DEE3E5;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: "Instrument Sans", sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1), border-color 120ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button.cancel:hover { background: #252B2D; border-color: #869397; }
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>

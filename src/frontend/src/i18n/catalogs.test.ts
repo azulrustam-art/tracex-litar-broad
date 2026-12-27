@@ -1,19 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import en from './locales/en.json';
 import ms from './locales/ms.json';
-import de from './locales/de.json';
+import id from './locales/id.json';
 import zhCN from './locales/zh-CN.json';
 import ru from './locales/ru.json';
 import es from './locales/es.json';
 import msState from './locales/ms.state.json';
-import deState from './locales/de.state.json';
+import idState from './locales/id.state.json';
 import zhState from './locales/zh-CN.state.json';
 import ruState from './locales/ru.state.json';
 import esState from './locales/es.state.json';
 import { placeholdersOf, messageProblems, formatMessage } from './format';
 
 const CATALOGS: [string, Record<string, string>, Record<string, { state: string; src: string }>][] = [
-  ['ms', ms, msState], ['de', de, deState], ['zh-CN', zhCN, zhState], ['ru', ru, ruState], ['es', es, esState],
+  ['ms', ms, msState], ['id', id, idState], ['zh-CN', zhCN, zhState], ['ru', ru, ruState], ['es', es, esState],
 ];
 const enMap = en as Record<string, string>;
 

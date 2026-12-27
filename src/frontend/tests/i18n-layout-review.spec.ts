@@ -111,7 +111,7 @@ async function measure(page: Page, where: string): Promise<{ hits: Hit[]; seen: 
   }, where);
 }
 const ACT = { timeout: 3000 };
-for (const lang of ['en', 'de', 'ru', 'es', 'zh-CN']) {
+for (const lang of ['en', 'ms', 'id', 'ru', 'es', 'zh-CN']) {
   test(`layout ${lang}`, async ({ page }) => {
     const hits: Hit[] = []; const seen: Seen[] = [];
     const grab = async (w: string) => { await page.waitForTimeout(300); const m = await measure(page, w); hits.push(...m.hits); seen.push(...m.seen); };

@@ -8,7 +8,8 @@ import { pseudoLocalize, setLanguage, getLanguage, t, msg, missingTranslations }
 // @ts-expect-error — plain ESM script, no declaration; the parity test is the point of importing it
 import { placeholders as scriptPlaceholders } from '../../scripts/i18n/lib.mjs';
 import en from './locales/en.json';
-import de from './locales/de.json';
+import ms from './locales/ms.json';
+import id from './locales/id.json';
 import zhCN from './locales/zh-CN.json';
 import ru from './locales/ru.json';
 import es from './locales/es.json';
@@ -24,7 +25,7 @@ describe('formatter never throws', () => {
   const params: Record<string, unknown>[] = [{}, { n: 1, side: 'constructor' }, { n: 'x', side: '__proto__' }, { constructor: 1, __proto__: 2 }, { n: 2, m: 3, side: 'toString' }, { n: NaN }, { n: -1 }, { n: 1e21 }];
   for (const text of HOSTILE) {
     it(JSON.stringify(text), () => {
-      for (const p of params) for (const lang of ['en', 'de', 'ru', 'zh-CN', 'pseudo']) {
+      for (const p of params) for (const lang of ['en', 'ms', 'id', 'ru', 'zh-CN', 'pseudo']) {
         expect(() => formatMessage(text, p, lang)).not.toThrow();
         expect(typeof formatMessage(text, p, lang)).toBe('string');
       }
@@ -50,7 +51,7 @@ describe('formatter never throws', () => {
 });
 
 describe('scripts/i18n/lib.mjs placeholders agrees with format.ts', () => {
-  const corpus = [...HOSTILE, ...Object.values(en), ...Object.values(de), ...Object.values(zhCN), ...Object.values(ru), ...(Object.values(es) as string[])];
+  const corpus = [...HOSTILE, ...Object.values(en), ...Object.values(ms), ...Object.values(id), ...Object.values(zhCN), ...Object.values(ru), ...(Object.values(es) as string[])];
   it(`on ${corpus.length} strings`, () => {
     for (const text of corpus) expect(scriptPlaceholders(text), text).toEqual(placeholdersOf(text));
   });
@@ -71,11 +72,11 @@ describe('setLanguage', () => {
     expect(getLanguage()).toBe('en');
     setLanguage('fr' as never);
     expect(getLanguage()).toBe('en');
-    setLanguage('de');
-    expect(getLanguage()).toBe('de');
-    expect(t('sidebar.tab.library', 'Library')).toBe('Bibliothek');
+    setLanguage('id');
+    expect(getLanguage()).toBe('id');
+    expect(t('sidebar.tab.library', 'Library')).toBe(id['sidebar.tab.library']);
     expect(t('no.such.key', 'Fallback {n}', { n: 1 })).toBe('Fallback 1');
-    expect(missingTranslations('de')).toEqual(['no.such.key']);
+    expect(missingTranslations('id')).toEqual(['no.such.key']);
     expect(missingTranslations('ru')).toEqual([]);
     setLanguage('en');
   });

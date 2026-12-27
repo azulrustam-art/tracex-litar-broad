@@ -147,15 +147,14 @@ export default defineConfig(({ mode }) => {
           start_url: '.',
           scope: '.',
           display: 'standalone',
-          background_color: '#0a0f18',
-          theme_color: '#0d1522',
+          background_color: '#0E1416',
+          theme_color: '#171D1E',
           icons: [
-            // PNGs rasterised from logo.svg (public/). iOS ignores SVG manifest
-            // icons entirely; Chrome's install prompt wants 192 + 512 PNG.
+            // PNGs rasterised from the TraceX circuit-X logo (public/). iOS ignores SVG
+            // manifest icons entirely; Chrome's install prompt wants 192 + 512 PNG.
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
             { src: 'icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-            { src: 'logo.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           ],
         },
       }),

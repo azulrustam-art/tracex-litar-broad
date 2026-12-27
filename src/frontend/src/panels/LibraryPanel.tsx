@@ -14,7 +14,7 @@ import { ensurePdfPanel, ensureBoardPanel } from '../store/dockview-api';
 import { beginPdfOpen, loadLibraryBoard, openFolderFileFromCache } from '../store/file-actions';
 import { loadBoardWithAscSiblings } from '../store/asc-open';
 import { lookupBoard } from '../store/apple-boards';
-import { IconStack2, IconHistory, IconFolder, IconHash, IconPin, IconPinFilled, IconSettings, IconChevronsUp, IconChevronDown, IconDatabase, IconDeviceDesktop, IconCheck, IconFileText, IconExternalLink, IconDownload, IconFolderOpen, IconPencil } from '@tabler/icons-react';
+import { IconStack2, IconHistory, IconFolder, IconHash, IconPin, IconPinFilled, IconSettings, IconChevronsUp, IconChevronDown, IconDatabase, IconDeviceDesktop, IconCheck, IconFileText, IconExternalLink, IconDownload, IconFolderOpen, IconPencil, IconRefresh } from '@tabler/icons-react';
 import { log } from '../store/log-store';
 import { fetchWithCloudRetry, readCloudError, formatCloudErrorToast } from '../store/fetch-with-cloud-retry';
 import { ObdSection } from '../components/ObdSection';
@@ -22,6 +22,7 @@ import { showSidebarTab } from '../components/Sidebar.utils';
 import { FolderLibraryChip, FolderLibraryEmptyState } from '../components/FolderLibraryControls';
 import { useT, useLanguage } from '../i18n/react';
 import { msg, fmtBytes, fmtDate, type MessageRef } from '../i18n';
+import { mergePartialPrefixRoots, type PartialIndexState } from '../store/partial-index-config';
 
 /** The translator a component gets from `useT()`; helpers outside a component take it as a parameter. */
 type TFn = ReturnType<typeof useT>;
@@ -212,6 +213,65 @@ export function fmtIndexEta(p: { running: boolean; total: number; done: number; 
  *  clicked before it auto-dismisses (hover over it to pause). */
 const SOURCE_MENU_MS = 4000;
 
+function prefixTestId(prefix: string): string {
+  return 'partial-prefix-btn-' + prefix.replace(/\/+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
+function findCanonicalPrefix(nodePath: string, available?: readonly string[]): string | null {
+  if (!available) return null;
+  const cleanNode = nodePath.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (!cleanNode || cleanNode.includes('/')) return null;
+  for (const raw of available) {
+    const cleanRaw = raw.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (cleanRaw === cleanNode) return raw;
+  }
+  return null;
+}
+
+/** Compact single-line Stitch-styled partial index status bar.
+ *  Manual prefix scans are triggered lazily by clicking root folders in the tree. */
+function PartialIndexBanner({ partialIndex }: { partialIndex: PartialIndexState }) {
+  const t = useT();
+  if (!partialIndex.enabled) return null;
+
+  const activeCount = partialIndex.indexedPrefixes.length;
+  const totalCount = partialIndex.availablePrefixes.length;
+  const activeSummary = activeCount > 0
+    ? t('library.partial.activeList', 'Active: {list}', { list: partialIndex.indexedPrefixes.join(', ') })
+    : t('library.partial.scanPrefixHint', 'Manual scan by prefix only:');
+  const tooltip = `${t('library.partial.autoOff', 'Auto-scan on startup: OFF')} · ${activeSummary}`;
+
+  return (
+    <>
+      <div
+        className="library-partial-bar"
+        data-testid="partial-index-card"
+        title={tooltip}
+      >
+        <span className="library-partial-title-group">
+          <span className="library-partial-badge" data-testid="partial-index-badge">
+            {t('library.partial.badge', 'Partial Index')}
+          </span>
+          <span className="library-partial-meta" translate="no">
+            {t('library.partial.meta', 'R2 {bucket} · {usage}', {
+              bucket: partialIndex.bucketName,
+              usage: partialIndex.usageLabel,
+            })}
+          </span>
+        </span>
+        <span className="library-partial-count" translate="no">
+          {t('library.partial.prefixCount', '{active}/{total}', { active: activeCount, total: totalCount })}
+        </span>
+      </div>
+      {partialIndex.lastError && (
+        <div className="library-partial-error" data-testid="partial-index-error" role="status">
+          {partialIndex.lastError}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function LibraryPanel() {
   const t = useT();
   const {
@@ -225,6 +285,7 @@ export function LibraryPanel() {
     donorIds,
     pdfIndexProgress, pdfIndexStats, pdfIndexState, pdfIndexReason, dedupProgress,
     pendingPdfSearch,
+    partialIndex,
   } = useDatabank();
   const libraryLoad = useLibraryLoad();
   // The local-folder library replaces the server one in the backend-free
@@ -255,6 +316,13 @@ export function LibraryPanel() {
   const modelTree = useMemo(
     () => viewMode === 'model' ? databankStore.modelTree : null,
     [viewMode, filesVersion],
+  );
+  const mergedPartialTree = useMemo(
+    () => (partialIndex.enabled
+      ? mergePartialPrefixRoots(folderTree, files, partialIndex.availablePrefixes)
+      : folderTree),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [partialIndex.enabled, partialIndex.availablePrefixes, folderTree, files, filesVersion],
   );
   const [localSearch, setLocalSearch] = useState('');
   const [failedList, setFailedList] = useState<PdfIndexFailedEntry[] | null>(null);
@@ -412,6 +480,10 @@ export function LibraryPanel() {
       controller.signal,
     ).then((outcome) => {
       if (pdfSearchAbort.current === controller) setPdfOutcome(outcome);
+    }).catch(() => {
+      if (pdfSearchAbort.current === controller) {
+        setPdfOutcome({ kind: 'failed', reason: t('library.pdfSearch.reason.generic', 'search failed'), code: 'error' });
+      }
     }).finally(() => {
       stopFlush();
       // Only the run that still owns the controller clears searching — a
@@ -421,7 +493,7 @@ export function LibraryPanel() {
         setPdfSearching(false);
       }
     });
-  }, []);
+  }, [t]);
 
   const cancelPdfSearch = useCallback(() => {
     pdfSearchAbort.current?.abort();
@@ -501,9 +573,10 @@ export function LibraryPanel() {
   const searchFilter = debouncedSearch.trim().toLowerCase();
   const filterFile = useCallback((f: DatabankFile) => {
     if (!searchFilter) return true;
+    if (!f) return false;
     const norm = (s: string) => s.replace(/[\s-]/g, '');
     const hay = norm(
-      `${f.path} ${f.filename} ${f.board_number ?? ''} ${f.model ?? ''} ${f.manufacturer ?? ''} ${f.board_manufacturer ?? ''} ${f.extension ?? ''} ${f.file_type ?? ''}`.toLowerCase(),
+      `${f.path ?? ''} ${f.filename ?? ''} ${f.board_number ?? ''} ${f.model ?? ''} ${f.manufacturer ?? ''} ${f.board_manufacturer ?? ''} ${f.extension ?? ''} ${f.file_type ?? ''}`.toLowerCase(),
     );
     return searchFilter.split(/\s+/).every((tok) => {
       const needle = norm(tok);
@@ -1245,6 +1318,9 @@ export function LibraryPanel() {
         </div>
       )}
 
+      {/* Partial index status bar (manual prefix scans run lazily from the Folders tree) */}
+      <PartialIndexBanner partialIndex={partialIndex} />
+
       {/* Electron library folder picker */}
       {isElectron() && (
         <div className="library-folder-bar">
@@ -1394,6 +1470,11 @@ export function LibraryPanel() {
                 >x</button>
               )}
             </div>
+            {partialIndex.enabled && (
+              <div className="library-pdf-partial-note" data-testid="pdf-partial-scope-note">
+                {t('library.partial.pdfScopeHint', 'PDF search covers only indexed prefixes.')}
+              </div>
+            )}
             <PdfSearchStatus
               outcome={pdfOutcome}
               shown={pdfResults.length}
@@ -1444,6 +1525,27 @@ export function LibraryPanel() {
           </div>
         ) : folderLibraryUi && files.length === 0 ? (
           <FolderLibraryEmptyState />
+        ) : partialIndex.enabled && files.length === 0 && debouncedSearch.trim() !== '' ? (
+          <div className="library-empty" data-testid="library-empty-filter">
+            <div>{t('library.partial.emptyFilter', 'No matches for "{query}" — partial index is still empty. Pick a prefix above to scan.', { query: debouncedSearch })}</div>
+          </div>
+        ) : partialIndex.enabled && viewMode === 'folders' && browseMode === 'database' ? (
+          <FolderView
+            tree={mergedPartialTree}
+            treeLoading={false}
+            selectedFileId={selectedFileId}
+            filterFile={filterFile}
+            searchFilter={debouncedSearch}
+            partialIndexEnabled={partialIndex.enabled}
+            partialIndex={partialIndex}
+            scanning={scanning}
+            onScanPrefix={(prefix) => { void databankStore.triggerPrefixScan(prefix); }}
+            onStopScan={() => { void databankStore.stopScan(); }}
+            onSelectFile={handleSelectFile}
+            onOpenFile={handleOpenFile}
+            onIndexFolder={handleIndexFolder}
+            registerCollapseAll={registerTreeCollapseAll}
+          />
         ) : backendState === 'down' && files.length === 0 ? (
           <div className="library-empty">
             {t('library.notice.waitingForBackend', 'Library will appear once the backend is reachable.')}
@@ -1468,8 +1570,20 @@ export function LibraryPanel() {
             </button>
           </div>
         ) : files.length === 0 ? (
-          <div className="library-empty">
-            <div>{t('library.notice.empty', 'Library is empty — no files indexed yet.')}</div>
+          <div className="library-empty" data-testid={partialIndex.enabled ? 'library-empty-partial' : undefined}>
+            <div>
+              {partialIndex.enabled
+                ? t('library.partial.emptyTitle', 'Partial index ready — auto-scan on startup is disabled. Choose a prefix above to scan.')
+                : t('library.notice.empty', 'Library is empty — no files indexed yet.')}
+            </div>
+            {partialIndex.enabled && (
+              <button
+                className="library-empty-action"
+                onClick={() => handleSetViewMode('folders', false)}
+              >
+                {t('library.partial.openFolders', 'Browse Folders')}
+              </button>
+            )}
             <button
               className="library-empty-action"
               onClick={() => {
@@ -1503,6 +1617,7 @@ export function LibraryPanel() {
             selectedFileId={selectedFileId}
             filterFile={filterFile}
             searchFilter={debouncedSearch}
+            partialIndexEnabled={partialIndex.enabled}
             onSelectFile={handleSelectFile}
             onOpenFile={handleOpenFile}
             registerCollapseAll={registerTreeCollapseAll}
@@ -1512,11 +1627,16 @@ export function LibraryPanel() {
           <LiveBrowser browseResult={browseResult} browsing={browsing} searchFilter={debouncedSearch} onIndexFolder={handleIndexFolder} />
         ) : (
           <FolderView
-            tree={folderTree}
+            tree={partialIndex.enabled ? mergedPartialTree : folderTree}
             treeLoading={folderTreeLoading}
             selectedFileId={selectedFileId}
             filterFile={filterFile}
             searchFilter={debouncedSearch}
+            partialIndexEnabled={partialIndex.enabled}
+            partialIndex={partialIndex}
+            scanning={scanning}
+            onScanPrefix={(prefix) => { void databankStore.triggerPrefixScan(prefix); }}
+            onStopScan={() => { void databankStore.stopScan(); }}
             onSelectFile={handleSelectFile}
             onOpenFile={handleOpenFile}
             onIndexFolder={handleIndexFolder}
@@ -2745,7 +2865,7 @@ function NameGroupedFileRows({ files, indent, selectedFileId, onSelectFile, onOp
   );
 }
 
-function MetadataView({ groups, unrecognizedTree, selectedFileId, filterFile, searchFilter, onSelectFile, onOpenFile, registerCollapseAll }: {
+function MetadataView({ groups, unrecognizedTree, selectedFileId, filterFile, searchFilter, partialIndexEnabled = false, onSelectFile, onOpenFile, registerCollapseAll }: {
   groups: MetadataGroup[];
   /** Filesystem-shaped tree of files the resolver couldn't categorise.
    *  Rendered after the brand groups under a "---unrecognized---" divider so
@@ -2754,6 +2874,7 @@ function MetadataView({ groups, unrecognizedTree, selectedFileId, filterFile, se
   selectedFileId: number | null;
   filterFile: (f: DatabankFile) => boolean;
   searchFilter: string;
+  partialIndexEnabled?: boolean;
   onSelectFile: (f: DatabankFile) => void;
   onOpenFile: (f: DatabankFile) => void;
   /** Bound by LibraryPanel — receives the view's collapseAll fn + whether
@@ -2871,20 +2992,32 @@ function MetadataView({ groups, unrecognizedTree, selectedFileId, filterFile, se
           </div>
         );
       })}
-      {unrecognizedTree && (() => {
+      {(() => {
         // Mirror FolderView's filter behaviour: when the user is actively
         // searching, prune empty subdirs so the unrecognised section
         // shrinks to the matches; otherwise keep the full structure.
-        const visible = searchFilter.trim()
-          ? pruneEmptyFolders(unrecognizedTree, filterFile)
-          : unrecognizedTree;
-        if (!visible) return null;
+        const visible = unrecognizedTree
+          ? (searchFilter.trim()
+              ? pruneEmptyFolders(unrecognizedTree, filterFile)
+              : unrecognizedTree)
+          : null;
         // Skip the synthetic root "/" node — render its children + any files
         // it directly contains at depth 0 so the user lands on the real
         // top-level folders without an extra expand click.
-        const rootChildren = visible.children ?? [];
-        const rootFiles = (visible.files ?? []).filter(filterFile);
-        if (rootChildren.length === 0 && rootFiles.length === 0) return null;
+        const rootChildren = visible?.children ?? [];
+        const rootFiles = (visible?.files ?? []).filter(filterFile);
+        if (rootChildren.length === 0 && rootFiles.length === 0) {
+          if (filteredGroups.length === 0 && searchFilter.trim() !== '') {
+            return (
+              <div className="library-empty" data-testid="metadata-no-match">
+                {partialIndexEnabled
+                  ? t('library.partial.noMatchPartial', 'No matches for "{query}" in the indexed prefixes.', { query: searchFilter })
+                  : t('library.tree.noMatch', 'No folders match "{query}".', { query: searchFilter })}
+              </div>
+            );
+          }
+          return null;
+        }
         return (
           <>
             <div className="library-tree-separator"><span>{/* i18n: divider in the Board # tree above files no brand or model could be read from; lower case */ t('library.tree.unrecognized', 'unrecognized')}</span></div>
@@ -3159,12 +3292,17 @@ function LibraryHitList({ hits, selectedFileId, onReveal, onOpen }: {
   );
 }
 
-function FolderView({ tree, treeLoading, selectedFileId, filterFile, searchFilter, onSelectFile, onOpenFile, onIndexFolder, registerCollapseAll }: {
+function FolderView({ tree, treeLoading, selectedFileId, filterFile, searchFilter, partialIndexEnabled = false, partialIndex, scanning = false, onScanPrefix, onStopScan, onSelectFile, onOpenFile, onIndexFolder, registerCollapseAll }: {
   tree: FolderNode | null;
   treeLoading: boolean;
   selectedFileId: number | null;
   filterFile: (f: DatabankFile) => boolean;
   searchFilter: string;
+  partialIndexEnabled?: boolean;
+  partialIndex?: PartialIndexState;
+  scanning?: boolean;
+  onScanPrefix?: (prefix: string) => void;
+  onStopScan?: () => void;
   onSelectFile: (f: DatabankFile) => void;
   onOpenFile: (f: DatabankFile) => void;
   /** Fired when the user clicks the "idx" button next to a folder. The
@@ -3176,6 +3314,9 @@ function FolderView({ tree, treeLoading, selectedFileId, filterFile, searchFilte
   const [expanded, toggle, collapseAll, expandPaths] = usePersistedExpanded('boardripper-tree-folders', ['']);
   const treeRef = useRef<HTMLDivElement>(null);
   const pendingRevealRef = useRef<number | null>(null);
+  const handleExpandPath = useCallback((path: string) => {
+    expandPaths([path]);
+  }, [expandPaths]);
   useEffect(() => {
     registerCollapseAll?.(collapseAll, expanded.size > 0);
     return () => registerCollapseAll?.(null, false);
@@ -3212,8 +3353,12 @@ function FolderView({ tree, treeLoading, selectedFileId, filterFile, searchFilte
   // First-paint loading: render the same bar+text strip the library load uses,
   // with an indeterminate fill (no progress signal — fetchTree is one HTTP
   // call). Once `tree` lands we drop the strip and render the live tree.
-  if (!visibleTree) {
-    if (treeLoading || !tree) {
+  const rootChildren = visibleTree?.children ?? [];
+  const rootFiles = (visibleTree?.files ?? []).filter(filterFile);
+  const hasVisibleEntries = rootChildren.length > 0 || rootFiles.length > 0;
+
+  if (!visibleTree || (filtering && !hasVisibleEntries)) {
+    if (!filtering && (treeLoading || !tree)) {
       return (
         <div className="library-tree">
           <div className="library-loadstrip" role="status" aria-live="polite">
@@ -3228,9 +3373,18 @@ function FolderView({ tree, treeLoading, selectedFileId, filterFile, searchFilte
         </div>
       );
     }
-    return <div className="library-empty" translate="no">
-      {searchFilter.trim() ? t('library.tree.noMatch', 'No folders match "{query}".', { query: searchFilter }) : t('library.tree.loadingDots', 'Loading folder tree...')}
-    </div>;
+    return (
+      <div className="library-empty">
+        <div translate="no">
+          {searchFilter.trim() ? t('library.tree.noMatch', 'No folders match "{query}".', { query: searchFilter }) : t('library.tree.loadingDots', 'Loading folder tree...')}
+        </div>
+        {partialIndexEnabled && searchFilter.trim() !== '' && (
+          <div className="library-empty-partial-hint" data-testid="folder-no-match-partial">
+            {t('library.partial.noMatchPartial', 'No matches for "{query}" in the indexed prefixes.', { query: searchFilter })}
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -3238,23 +3392,43 @@ function FolderView({ tree, treeLoading, selectedFileId, filterFile, searchFilte
       {filtering && (
         <LibraryHitList hits={hits} selectedFileId={selectedFileId} onReveal={reveal} onOpen={onOpenFile} />
       )}
-      <FolderNodeView
-        node={visibleTree}
-        depth={0}
-        expanded={expanded}
-        selectedFileId={selectedFileId}
-        filterFile={filterFile}
-        filtering={filtering}
-        onIndexFolder={onIndexFolder}
-        onToggleExpand={toggle}
-        onSelectFile={onSelectFile}
-        onOpenFile={onOpenFile}
-      />
+      {rootChildren.map(child => (
+        <FolderNodeView
+          key={child.path}
+          node={child}
+          depth={0}
+          expanded={expanded}
+          selectedFileId={selectedFileId}
+          filterFile={filterFile}
+          filtering={filtering}
+          partialIndex={partialIndex}
+          scanning={scanning}
+          onScanPrefix={onScanPrefix}
+          onStopScan={onStopScan}
+          onExpandPath={handleExpandPath}
+          onIndexFolder={onIndexFolder}
+          onToggleExpand={toggle}
+          onSelectFile={onSelectFile}
+          onOpenFile={onOpenFile}
+        />
+      ))}
+      {rootFiles.map(f => (
+        <FileRow
+          key={f.id}
+          file={f}
+          selected={f.id === selectedFileId}
+          indent={0}
+          showPreview={f.file_type === 'pdf'}
+          hit={filtering}
+          onSelect={onSelectFile}
+          onOpen={onOpenFile}
+        />
+      ))}
     </div>
   );
 }
 
-function FolderNodeView({ node, depth, expanded, selectedFileId, filterFile, filtering = false, onToggleExpand, onSelectFile, onOpenFile, onIndexFolder }: {
+function FolderNodeView({ node, depth, expanded, selectedFileId, filterFile, filtering = false, partialIndex, scanning = false, onScanPrefix, onStopScan, onExpandPath, onToggleExpand, onSelectFile, onOpenFile, onIndexFolder }: {
   node: FolderNode;
   depth: number;
   expanded: Set<string>;
@@ -3263,6 +3437,11 @@ function FolderNodeView({ node, depth, expanded, selectedFileId, filterFile, fil
   /** A search is active: files that matched are listed first, the rest of the
    *  folder after them (muted, behind a toggle past NEIGHBOUR_LIMIT). */
   filtering?: boolean;
+  partialIndex?: PartialIndexState;
+  scanning?: boolean;
+  onScanPrefix?: (prefix: string) => void;
+  onStopScan?: () => void;
+  onExpandPath?: (path: string) => void;
   onToggleExpand: (path: string) => void;
   onSelectFile: (f: DatabankFile) => void;
   onOpenFile: (f: DatabankFile) => void;
@@ -3273,6 +3452,14 @@ function FolderNodeView({ node, depth, expanded, selectedFileId, filterFile, fil
   const nodeFiles = resolveNodeFiles(node);
   const hasChildren = (node.children && node.children.length > 0) || nodeFiles.length > 0;
 
+  const canonicalPrefix = depth === 0 && partialIndex?.enabled
+    ? findCanonicalPrefix(node.path, partialIndex.availablePrefixes)
+    : null;
+  const isPrefixRoot = canonicalPrefix !== null;
+  const isIndexed = isPrefixRoot && partialIndex!.indexedPrefixes.includes(canonicalPrefix);
+  const isScanningPrefix = isPrefixRoot && partialIndex!.scanningPrefix === canonicalPrefix;
+  const otherScanning = scanning && !isScanningPrefix;
+
   const filteredFiles = nodeFiles.filter(filterFile);
   // While searching, the rest of a hit's folder: likely its schematic and
   // documents. Collapsed when there are more than a handful.
@@ -3280,22 +3467,81 @@ function FolderNodeView({ node, depth, expanded, selectedFileId, filterFile, fil
   const [showNeighbours, setShowNeighbours] = useState(false);
   const neighboursOpen = neighbours.length <= NEIGHBOUR_LIMIT || showNeighbours;
 
-  // Skip the idx button on the synthetic root node (node.path === '') — the
-  // existing global "index all PDFs" toolbar button already covers that, and
-  // a duplicate at the very top of the tree feels noisy.
-  const showIdxBtn = onIndexFolder && node.path !== '';
+  // Skip the idx button on the synthetic root node and unindexed lazy prefix roots.
+  const showIdxBtn = onIndexFolder && node.path !== '' && (!isPrefixRoot || isIndexed);
+
+  const handleRowActivate = () => {
+    if (isPrefixRoot) {
+      if (isScanningPrefix) {
+        onStopScan?.();
+        return;
+      }
+      if (!isIndexed && !hasChildren) {
+        if (otherScanning) return;
+        onExpandPath?.(node.path);
+        onScanPrefix?.(canonicalPrefix);
+        return;
+      }
+      onToggleExpand(node.path);
+      return;
+    }
+    if (hasChildren) onToggleExpand(node.path);
+  };
 
   return (
     <div className="library-tree-group">
       <div
         className="library-tree-node"
+        data-testid={isPrefixRoot ? prefixTestId(canonicalPrefix) : undefined}
+        role={isPrefixRoot ? 'button' : undefined}
+        tabIndex={isPrefixRoot ? 0 : undefined}
+        aria-expanded={isPrefixRoot || hasChildren ? isExpanded : undefined}
         style={{ paddingLeft: depth * 16 + 4 }}
-        onClick={() => hasChildren && onToggleExpand(node.path)}
+        title={isPrefixRoot
+          ? (isScanningPrefix
+              ? t('library.partial.scanningPrefix', 'Scanning {prefix}…', { prefix: canonicalPrefix })
+              : isIndexed
+                ? `${canonicalPrefix}`
+                : `${t('library.partial.scanPrefixHint', 'Manual scan by prefix only:')} ${canonicalPrefix}`)
+          : undefined}
+        onClick={handleRowActivate}
+        onKeyDown={isPrefixRoot ? (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleRowActivate();
+          }
+        } : undefined}
       >
-        {hasChildren && (
+        {(isPrefixRoot || hasChildren) && (
           <span className="library-tree-arrow">{isExpanded ? '▼' : '▶'}</span>
         )}
         <span className="library-tree-folder" translate="no">{node.name || '/'}</span>
+        {isPrefixRoot && isScanningPrefix && (
+          <span className="library-tree-prefix-status scanning">
+            {t('library.partial.scanningPrefix', 'Scanning {prefix}…', { prefix: canonicalPrefix })}
+          </span>
+        )}
+        {isPrefixRoot && !isScanningPrefix && (
+          <span
+            className={`library-tree-prefix-dot${isIndexed ? ' indexed' : ''}`}
+            aria-hidden="true"
+          />
+        )}
+        {isPrefixRoot && isIndexed && !isScanningPrefix && onScanPrefix && (
+          <button
+            type="button"
+            className="library-tree-rescan-btn"
+            disabled={otherScanning}
+            title={t('library.partial.rescanPrefix', 'Rescan {prefix}', { prefix: canonicalPrefix })}
+            aria-label={t('library.partial.rescanPrefix', 'Rescan {prefix}', { prefix: canonicalPrefix })}
+            onClick={(e) => {
+              e.stopPropagation();
+              onScanPrefix(canonicalPrefix);
+            }}
+          >
+            <IconRefresh size={11} />
+          </button>
+        )}
         {showIdxBtn && (
           <button
             className="library-live-index-btn"
@@ -3308,6 +3554,14 @@ function FolderNodeView({ node, depth, expanded, selectedFileId, filterFile, fil
       </div>
       {isExpanded && (
         <div className="library-tree-children">
+          {isPrefixRoot && isIndexed && !hasChildren && !isScanningPrefix && (
+            <div
+              className="library-tree-empty-prefix"
+              style={{ paddingLeft: (depth + 1) * 16 + 4 }}
+            >
+              {t('library.partial.prefixEmpty', 'No files indexed in {prefix} yet.', { prefix: canonicalPrefix })}
+            </div>
+          )}
           {node.children?.map(child => (
             <FolderNodeView
               key={child.path}

@@ -3,25 +3,25 @@
    * style.setProperty(...) by themeStore.init() in App.tsx — see
    * src/store/themes.ts (THEMES.default). Keep these values in sync with
    * THEMES.default.ui so there's no flash on initial render. */
-  --bg-primary: #0a0f18;
-  --bg-secondary: #101826;
-  --bg-tertiary: #0d1522;
-  --canvas-bg: #06090f;
-  --icon-board-bg: #10b981;
-  --icon-pdf-bg: #ef4444;
+  --bg-primary: #0E1416;
+  --bg-secondary: #1B2122;
+  --bg-tertiary: #171D1E;
+  --canvas-bg: #090F11;
+  --icon-board-bg: #10B981;
+  --icon-pdf-bg: #C83B3B;
   /* Board-side colours, mirrored from THEMES.default.board by themeStore.
    * The PixiJS scene reads these via BOARD_COLORS (JS); they live here so the
    * visibility test and the custom-theme editor have a DOM source of truth. */
   --board-fill: #ffffff;
-  --board-outline: #14b8d4;
+  --board-outline: #4DD7F4;
   --board-selection: #ffe633;
   --board-butterfly: #38bdf8;
   --board-label-text: #ffffff;
   --board-label-part: #d4dfee;
   --board-label-net: #7dd3fc;
-  --text-primary: #e6edf6;
-  --text-secondary: #8b9cb5;
-  --accent: #14b8d4;
+  --text-primary: #DEE3E5;
+  --text-secondary: #BCC9CD;
+  --accent: #4DD7F4;
   /* Derived from --accent so theme switches and accent overrides
    * (themeStore.setAccent) flow through automatically. */
   --accent-hover: color-mix(in srgb, var(--accent) 78%, white 22%);
@@ -29,12 +29,12 @@
    * Auto-flipped to dark when the accent is bright by themeStore — see
    * pickAccentFg() in src/store/themes.ts. The :root fallback below is
    * for the first paint before themeStore.init() runs. */
-  --accent-fg: #041318;
-  --green: #10b981;
-  --red: #ef4444;
-  --orange: #f59e0b;
+  --accent-fg: #003640;
+  --green: #10B981;
+  --red: #FFB4AB;
+  --orange: #FFB877;
   --yellow: #ffe633;
-  --border: #1d2a3d;
+  --border: #3D494C;
 
   /* ── Semantic token layer ────────────────────────────────────────────
    * These derive from the theme tokens above via color-mix so they track
@@ -51,7 +51,7 @@
   --scrim-strong: color-mix(in srgb, var(--bg-primary) 86%, transparent);
 
   /* Floating tooltip / popover surface + its text. */
-  --tooltip-bg: color-mix(in srgb, var(--bg-tertiary) 90%, var(--text-primary) 4%);
+  --tooltip-bg: color-mix(in srgb, var(--bg-tertiary) 92%, var(--text-primary) 4%);
   --tooltip-fg: var(--text-primary);
 
   /* Accent-tinted interactive surfaces (hover / active / selected rows). */
@@ -77,12 +77,12 @@
   /* Status semantics — shared by update badges, diffs, log levels, ghost
    * parts. Saturated enough to read on both light and dark surfaces; kept
    * as tokens so the whole app stays consistent and a theme can retint. */
-  --danger:  #d9534f;
-  --success: #2d8f4e;
-  --warning: #d18616;
-  --danger-fg:  #ffffff;
-  --success-fg: #ffffff;
-  --warning-fg: #ffffff;
+  --danger:  #FFB4AB;
+  --success: #10B981;
+  --warning: #FFB877;
+  --danger-fg:  #690005;
+  --success-fg: #002114;
+  --warning-fg: #4B2800;
 
   --toolbar-height: 40px;
   --statusbar-height: 24px;

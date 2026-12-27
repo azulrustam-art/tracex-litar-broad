@@ -12,10 +12,7 @@
  * 46px-wide slot whose centre lines up with the rail's icon column directly
  * below it, at the rail's own icon size. See `.toolbar-railcell`.
  */
-import {
-  IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
-  IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand,
-} from '@tabler/icons-react';
+import { MaterialSymbol } from './MaterialSymbol';
 import { cycleSidebar, TAB_LABELS } from './Sidebar.utils';
 import { useSidebarState } from '../hooks/useSidebarState';
 import { useT } from '../i18n/react';
@@ -23,10 +20,7 @@ import { useT } from '../i18n/react';
 export function SidebarCycleButton() {
   const t = useT();
   const { rail, side, stage, activeTab } = useSidebarState();
-  const willExpand = stage === 'hidden';
-  const Ico = side === 'left'
-    ? (willExpand ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse)
-    : (willExpand ? IconLayoutSidebarRightExpand : IconLayoutSidebarRightCollapse);
+  const symbol = side === 'left' ? 'dock_to_left' : 'dock_to_right';
   const tip = !rail
     ? t('toolbar.sidebarCycle.legacy', 'Toggle Library / Settings panel')
     : stage === 'open' ? t('toolbar.sidebarCycle.toIcons', 'Sidebar → icons only')
@@ -41,7 +35,7 @@ export function SidebarCycleButton() {
       data-tooltip={tip}
       aria-label={tip}
     >
-      <Ico size={20} stroke={1.75} />
+      <MaterialSymbol name={symbol} size={20} />
     </button>
   );
 }

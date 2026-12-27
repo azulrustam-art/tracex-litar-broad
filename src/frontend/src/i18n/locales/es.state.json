@@ -4122,6 +4122,86 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "library.partial.activeList": {
+    "state": "machine",
+    "src": "9008e5be",
+    "date": "2026-12-27"
+  },
+  "library.partial.autoOff": {
+    "state": "machine",
+    "src": "8a5b25b0",
+    "date": "2026-12-27"
+  },
+  "library.partial.badge": {
+    "state": "machine",
+    "src": "0f1a331b",
+    "date": "2026-12-27"
+  },
+  "library.partial.emptyFilter": {
+    "state": "machine",
+    "src": "234af00f",
+    "date": "2026-12-27"
+  },
+  "library.partial.emptyTitle": {
+    "state": "machine",
+    "src": "0a4a63be",
+    "date": "2026-12-27"
+  },
+  "library.partial.globalSearchHint": {
+    "state": "machine",
+    "src": "fe9d840b",
+    "date": "2026-12-27"
+  },
+  "library.partial.meta": {
+    "state": "machine",
+    "src": "dce77c82",
+    "date": "2026-12-27"
+  },
+  "library.partial.noMatchPartial": {
+    "state": "machine",
+    "src": "3d5ceaf0",
+    "date": "2026-12-27"
+  },
+  "library.partial.openFolders": {
+    "state": "machine",
+    "src": "633d9b59",
+    "date": "2026-12-27"
+  },
+  "library.partial.pdfScopeHint": {
+    "state": "machine",
+    "src": "7e05174d",
+    "date": "2026-12-27"
+  },
+  "library.partial.prefixCount": {
+    "state": "machine",
+    "src": "a5bd6299",
+    "date": "2026-12-27"
+  },
+  "library.partial.prefixEmpty": {
+    "state": "machine",
+    "src": "de1ffcdd",
+    "date": "2026-12-27"
+  },
+  "library.partial.rescanPrefix": {
+    "state": "machine",
+    "src": "0ead52f4",
+    "date": "2026-12-27"
+  },
+  "library.partial.scanPrefixHint": {
+    "state": "machine",
+    "src": "42d83419",
+    "date": "2026-12-27"
+  },
+  "library.partial.scanningPrefix": {
+    "state": "machine",
+    "src": "7d6d8d32",
+    "date": "2026-12-27"
+  },
+  "library.partial.unavailable": {
+    "state": "machine",
+    "src": "62489c97",
+    "date": "2026-12-27"
+  },
   "library.pcbColor.hexSet": {
     "state": "machine",
     "src": "feb31037",

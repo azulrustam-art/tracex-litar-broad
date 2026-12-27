@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { IconBoxMultiple, IconLayoutBoardSplit, IconUpload, IconDownload, IconInfoCircle, IconPalette, IconChevronDown, IconCheck, IconCamera, IconAlertTriangle } from '@tabler/icons-react';
+import { MaterialSymbol } from './MaterialSymbol';
 import { boardStore } from '../store/board-store';
 import { useBoardStore } from '../hooks/useBoardStore';
 import { useUpdateStore } from '../hooks/useUpdateStore';
@@ -53,7 +53,7 @@ function DownloadOfflineButton() {
       title={t('toolbar.offlineCopy.title', 'Download TraceX Litar Broad as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
-      <IconDownload size={15} stroke={2} />
+      <MaterialSymbol name="download" size={16} />
       {t('toolbar.offlineCopy.label', 'Offline copy')}
     </a>
   );
@@ -101,14 +101,14 @@ function ThemeBadge() {
         aria-haspopup="menu"
         data-tooltip={t('settings.tab.theme', 'Theme')}
       >
-        <IconPalette size={15} stroke={1.85} />
+        <MaterialSymbol name="palette" size={16} />
         <span
           className="toolbar-theme-btn-dot"
           aria-hidden="true"
           style={{ background: activeTheme.ui.accent, borderColor: activeTheme.ui.border }}
         />
         <span className="toolbar-theme-btn-label">{activeLabel}</span>
-        <IconChevronDown size={13} stroke={2} />
+        <MaterialSymbol name="expand_more" size={15} />
       </button>
 
       {open && (
@@ -150,7 +150,7 @@ function ThemeBadge() {
                     <span style={{ background: th.ui.accent }} />
                   </span>
                   <span className="toolbar-theme-option-name">{label}</span>
-                  {isActive && <IconCheck size={14} stroke={2.2} className="toolbar-theme-check" />}
+                  {isActive && <MaterialSymbol name="check" size={15} className="toolbar-theme-check" />}
                 </button>
               );
             })}
@@ -199,14 +199,14 @@ function InfoBadge() {
         title={t('about.button', 'About TraceX Litar Broad')}
         aria-label={t('about.button', 'About TraceX Litar Broad')}
       >
-        <IconInfoCircle size={15} stroke={2} />
+        <MaterialSymbol name="info" size={16} />
       </button>
 
       {open && (
         <div className="update-dropdown info-dropdown">
           <div className="update-dropdown-header">
             <div className="update-dropdown-header-main info-dropdown-brand-row">
-              <img src="./logo.svg" alt="" className="info-dropdown-logo" width={20} height={20} />
+              <img src="./logo.png" alt="" className="info-dropdown-logo" width={20} height={20} />
               <span>{t('about.title', 'TraceX Litar Broad {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
             </div>
             <button className="update-dropdown-close" onClick={() => setOpen(false)} aria-label={t('about.button', 'About TraceX Litar Broad')}>×</button>
@@ -447,26 +447,32 @@ const LIBRARY_HITS_CAP = 50;
  *  shows, so the rows and the number agree. */
 function libraryHitsFor(ql: string): DatabankFile[] {
   const hits: { f: DatabankFile; rank: number }[] = [];
-  for (const f of databankStore.files) {
-    const name = f.filename.toLowerCase();
-    const bn = f.board_number?.toLowerCase() ?? '';
+  const rows = Array.isArray(databankStore.files) ? databankStore.files : [];
+  for (const f of rows) {
+    if (!f) continue;
+    const name = (f.filename ?? '').toLowerCase();
+    const bn = (f.board_number ?? '').toLowerCase();
+    const mfr = (f.manufacturer ?? '').toLowerCase();
+    const model = (f.model ?? '').toLowerCase();
     let rank: number;
     if (bn && bn === ql) rank = 0;
     else if ((bn && bn.includes(ql)) || name.startsWith(ql)) rank = 1;
     else if (name.includes(ql)) rank = 2;
-    else if (f.manufacturer?.toLowerCase().includes(ql) || f.model?.toLowerCase().includes(ql)) rank = 3;
+    else if (mfr.includes(ql) || model.includes(ql)) rank = 3;
     else continue;
     hits.push({ f, rank });
   }
-  hits.sort((a, b) => a.rank - b.rank || a.f.filename.localeCompare(b.f.filename));
+  hits.sort((a, b) => a.rank - b.rank || (a.f.filename ?? '').localeCompare(b.f.filename ?? ''));
   return hits.map(h => h.f);
 }
 
 /** Second line of a library row: the board number when the file name does
  *  not already carry it, then the folder. */
 function libraryHitSubtitle(f: DatabankFile): string {
-  const folder = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
-  const bn = f.board_number && !f.filename.toLowerCase().includes(f.board_number.toLowerCase())
+  const path = f?.path ?? '';
+  const name = f?.filename ?? '';
+  const folder = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  const bn = f?.board_number && !name.toLowerCase().includes(f.board_number.toLowerCase())
     ? f.board_number
     : '';
   return [bn, folder].filter(Boolean).join(' · ');
@@ -642,6 +648,11 @@ function GlobalSearch() {
               )}
             </div>
           )}
+          {libraryHits.length === 0 && databankStore.partialIndexEnabled && (
+            <div className="toolbar-search-partial-hint" data-testid="search-partial-hint">
+              {t('library.partial.globalSearchHint', 'Partial index active — searches cached prefixes only.')}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -740,7 +751,7 @@ export function Toolbar() {
   }, [tip]);
 
   return (
-    <div className="toolbar" data-testid="toolbar" onMouseOver={showTip} onMouseOut={hideTip}>
+    <header className="toolbar" data-testid="toolbar" onMouseOver={showTip} onMouseOut={hideTip}>
       {tip && createPortal(
         <div
           ref={tipRef}
@@ -783,7 +794,7 @@ export function Toolbar() {
           store actions, same shortcuts, only the button's home moved. ── */}
       <SidebarCycleButton />
       <div className="toolbar-brand" translate="no" aria-label={BRAND_NAME}>
-        <img src="./logo.svg" alt="" className="toolbar-brand-logo" width={22} height={22} />
+        <img src="./logo.png" alt="" className="toolbar-brand-logo" width={24} height={24} />
         <span className="toolbar-brand-name">{BRAND_SHORT}</span>
         <span className="toolbar-brand-sub">{BRAND_SUBTITLE}</span>
       </div>
@@ -794,7 +805,7 @@ export function Toolbar() {
         data-testid="open-btn"
         data-tooltip={isElectron() ? t('toolbar.open.tooltip', 'Open boards or PDFs') : t('toolbar.open.tooltipDevice', 'Open boards or PDFs from your device')}
       >
-        <IconUpload size={16} stroke={1.75} />{t('toolbar.open', 'Open')}
+        <MaterialSymbol name="folder_open" size={17} />{t('toolbar.open', 'Open')}
       </button>
 
       {/* ── Search, centred ── */}
@@ -815,9 +826,7 @@ export function Toolbar() {
             ? t('toolbar.twoWindow.on', '2-window mode ON — click to re-dock PDF into main window')
             : t('toolbar.twoWindow.off', '2-window mode — detach PDF viewer into its own window')}
         >
-          {twoWindow
-            ? <IconBoxMultiple size={16} stroke={1.75} />
-            : <IconLayoutBoardSplit size={16} stroke={1.75} />}
+          <MaterialSymbol name={twoWindow ? 'view_column_2' : 'splitscreen_left'} size={17} />
           <span>{t('toolbar.twoWindow', '2-Window')}</span>
         </button>
       )}
@@ -834,7 +843,7 @@ export function Toolbar() {
         onClick={ensureMicroscopePanel}
         data-tooltip={t('panel.microscope.title', 'Microscope')}
       >
-        <IconCamera size={16} stroke={1.75} />
+        <MaterialSymbol name="biotech" size={17} />
         <span>{t('panel.microscope.title', 'Microscope')}</span>
       </button>
 
@@ -845,7 +854,7 @@ export function Toolbar() {
         onClick={() => ensurePanicWorkspacePanel()}
         data-tooltip={t('panel.panicWorkspace.title', 'Panic Full & Faulty Notes')}
       >
-        <IconAlertTriangle size={16} stroke={1.75} />
+        <MaterialSymbol name="warning" size={17} />
         <span>{t('toolbar.panicFull', 'Panic Full')}</span>
       </button>
 
@@ -855,6 +864,6 @@ export function Toolbar() {
       {!isElectron() && !isLiteBuild() && <UpdateBadge update={update} />}
       {isElectron() && <DesktopUpdateBadge />}
       {isLiteBuild() && !isOfflineBuild() && <DownloadOfflineButton />}
-    </div>
+    </header>
   );
 }

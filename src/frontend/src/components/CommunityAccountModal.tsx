@@ -15,21 +15,8 @@
  * clears `tracex_db` or library files on logout.
  */
 import { useEffect, useRef, useState } from 'react';
-import {
-  IconAlertTriangle,
-  IconBrandGoogle,
-  IconCheck,
-  IconDeviceDesktop,
-  IconDeviceMobile,
-  IconKey,
-  IconLogout,
-  IconRefresh,
-  IconSettings,
-  IconShieldCheck,
-  IconTrash,
-  IconUserCircle,
-  IconX,
-} from '@tabler/icons-react';
+import { IconBrandGoogle } from '@tabler/icons-react';
+import { MaterialSymbol } from './MaterialSymbol';
 import { useT } from '../i18n/react';
 import { platformAdapter, type DeviceSlotType } from '../lib/platform-adapter';
 import {
@@ -158,13 +145,16 @@ export function CommunityAccountBadge() {
       data-tooltip={t('community.badge.tooltip', 'TraceX Login — License & Device Activation')}
       aria-label={t('community.badge.tooltip', 'TraceX Login — License & Device Activation')}
     >
-      {auth.accountState === 'pro_active' ? (
-        <IconShieldCheck size={14} stroke={1.85} />
-      ) : auth.accountState === 'signed_in_free' ? (
-        <IconKey size={14} stroke={1.85} />
-      ) : (
-        <IconUserCircle size={14} stroke={1.85} />
-      )}
+      <MaterialSymbol
+        name={
+          auth.accountState === 'pro_active'
+            ? 'verified_user'
+            : auth.accountState === 'signed_in_free'
+              ? 'key'
+              : 'account_circle'
+        }
+        size={16}
+      />
       {showStatusDot && (
         <span className={`toolbar-community-dot status-${status}`} aria-hidden="true" />
       )}
@@ -449,7 +439,7 @@ export function CommunityAccountModal() {
       >
         <div className="community-slot-head">
           <div className="community-slot-title">
-            {isDesktopSlot ? <IconDeviceDesktop size={14} stroke={1.85} /> : <IconDeviceMobile size={14} stroke={1.85} />}
+            <MaterialSymbol name={isDesktopSlot ? 'computer' : 'smartphone'} size={15} />
             <span>{slotDisplayName(slot.deviceType)}</span>
           </div>
           <span
@@ -490,7 +480,7 @@ export function CommunityAccountModal() {
           disabled={!occupied || auth.busy || releasingThis}
           onClick={() => void handleReleaseSlot(slot.deviceType)}
         >
-          <IconTrash size={12} stroke={1.85} />
+          <MaterialSymbol name="delete" size={14} />
           <span>
             {releasingThis
               ? t('community.slots.releasing', 'Releasing…')
@@ -548,7 +538,7 @@ export function CommunityAccountModal() {
               onClick={() => communityAuthStore.closeModal()}
               aria-label={t('community.modal.close', 'Close')}
             >
-              <IconX size={15} stroke={1.9} />
+              <MaterialSymbol name="close" size={17} />
             </button>
           </div>
         </header>
@@ -556,14 +546,14 @@ export function CommunityAccountModal() {
         <div className="community-modal-body">
           {auth.error && (
             <div className="community-alert is-error" data-testid="community-error-banner" role="alert">
-              <IconAlertTriangle size={14} stroke={1.9} />
+              <MaterialSymbol name="warning" size={15} />
               <span>{formatErrorMessage(auth.error)}</span>
             </div>
           )}
 
           {successNotice && !auth.error && (
             <div className="community-alert is-success" data-testid="community-success-banner">
-              <IconCheck size={14} stroke={2} />
+              <MaterialSymbol name="check_circle" size={15} />
               <span>{successNotice}</span>
             </div>
           )}
@@ -703,7 +693,7 @@ export function CommunityAccountModal() {
                     data-testid="community-logout-inline-btn"
                     onClick={handleLogout}
                   >
-                    <IconLogout size={13} stroke={1.85} />
+                    <MaterialSymbol name="logout" size={14} />
                     <span>{t('community.actions.logoutShort', 'Sign out')}</span>
                   </button>
                 </div>
@@ -724,7 +714,7 @@ export function CommunityAccountModal() {
 
               <section className="community-section">
                 <h4 className="community-section-title">
-                  <IconKey size={13} stroke={1.9} />
+                  <MaterialSymbol name="key" size={15} />
                   <span>{t('community.redeem.heading', 'Activate License Coupon')}</span>
                 </h4>
                 <form className="community-redeem-form" onSubmit={e => void handleRedeem(e)}>
@@ -854,7 +844,7 @@ export function CommunityAccountModal() {
 
           <details className="community-config-details" data-testid="community-config-details">
             <summary>
-              <IconSettings size={13} stroke={1.8} />
+              <MaterialSymbol name="settings" size={14} />
               <span>{t('community.config.heading', 'Worker & Google OAuth settings')}</span>
             </summary>
             <form className="community-form" onSubmit={handleSaveConfig}>
@@ -917,7 +907,7 @@ export function CommunityAccountModal() {
                   disabled={auth.verifying}
                   onClick={() => void handleVerifyNow()}
                 >
-                  <IconRefresh size={13} stroke={1.85} />
+                  <MaterialSymbol name="refresh" size={14} />
                   <span>{t('community.actions.verify', 'Verify now')}</span>
                 </button>
               )}
@@ -928,7 +918,7 @@ export function CommunityAccountModal() {
                   data-testid="community-logout-btn"
                   onClick={handleLogout}
                 >
-                  <IconLogout size={13} stroke={1.85} />
+                  <MaterialSymbol name="logout" size={14} />
                   <span>{t('community.actions.logout', 'Sign out / Clear local session')}</span>
                 </button>
               )}

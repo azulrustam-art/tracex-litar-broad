@@ -21,7 +21,7 @@ test('the start page offers every language, and choosing one switches live', asy
   await page.goto('/');
   const card = page.getByTestId('home-language-card');
   await expect(card).toBeVisible();
-  for (const id of ['en', 'de', 'zh-CN', 'ru', 'es']) await expect(page.getByTestId(`home-lang-${id}`)).toBeVisible();
+  for (const id of ['en', 'ms', 'id', 'zh-CN', 'ru', 'es']) await expect(page.getByTestId(`home-lang-${id}`)).toBeVisible();
   await page.getByTestId('home-lang-es').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.getByTestId('home-lang-es')).toHaveAttribute('aria-checked', 'true');
@@ -30,7 +30,7 @@ test('the start page offers every language, and choosing one switches live', asy
 
 test('no correction offer in English, nor before a file was opened', async ({ page }) => {
   await capture(page);
-  await page.goto('/?lang=de');
+  await page.goto('/?lang=id');
   await page.getByTestId('activity-rail').locator('[data-sidebar-tab="library"]').click({ button: 'right' });
   await expect(page.getByTestId('correct-menu')).toHaveCount(0);
   await page.goto('/?lang=en');
@@ -42,9 +42,9 @@ test('no correction offer in English, nor before a file was opened', async ({ pa
 
 test('right-click a translated text, correct it, send it', async ({ page }) => {
   const sent = await capture(page);
-  await page.goto('/?lang=de');
+  await page.goto('/?lang=id');
   await page.getByTestId('file-input').setInputFiles(SAMPLE);
-  const status = page.getByTestId('statusbar').locator('span', { hasText: 'Bauteile:' });
+  const status = page.getByTestId('statusbar').locator('span', { hasText: 'Komponen:' });
   await expect(status).toBeVisible();
   await status.click({ button: 'right' });
   await page.getByTestId('correct-menu-item').click();
@@ -52,13 +52,13 @@ test('right-click a translated text, correct it, send it', async ({ page }) => {
   await expect(dialog).toContainText('Components: {n}');
   const area = page.getByTestId('correct-text');
   // dropping the placeholder is refused before anything is sent
-  await area.fill('Bauteile');
+  await area.fill('Komponen');
   await expect(page.getByTestId('correct-send')).toBeDisabled();
-  await area.fill('Anzahl Bauteile: {n}');
+  await area.fill('Jumlah Komponen: {n}');
   await page.getByTestId('correct-send').click();
   await expect(dialog).toHaveCount(0);
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toMatchObject({ lang: 'de', key: 'status.components', text: 'Anzahl Bauteile: {n}' });
+  expect(sent[0]).toMatchObject({ lang: 'id', key: 'status.components', text: 'Jumlah Komponen: {n}' });
 });
 
 test('Settings offers a search for any text on screen', async ({ page }) => {

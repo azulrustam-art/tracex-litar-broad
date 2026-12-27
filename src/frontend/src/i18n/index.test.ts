@@ -3,25 +3,27 @@ import { detectLanguage, pseudoLocalize, t, msg, getLanguage } from './index';
 
 describe('detectLanguage', () => {
   it('prefers the URL, then the stored choice', () => {
-    expect(detectLanguage({ url: 'de', stored: 'ru', browser: ['zh-CN'] })).toBe('de');
+    expect(detectLanguage({ url: 'id', stored: 'ru', browser: ['zh-CN'] })).toBe('id');
     expect(detectLanguage({ stored: 'ru', browser: ['zh-CN'] })).toBe('ru');
   });
   it('is English under WebDriver unless told otherwise', () => {
-    expect(detectLanguage({ webdriver: true, browser: ['de-DE'] })).toBe('en');
-    expect(detectLanguage({ webdriver: true, stored: 'de', browser: ['ru'] })).toBe('de');
+    expect(detectLanguage({ webdriver: true, browser: ['id-ID'] })).toBe('en');
+    expect(detectLanguage({ webdriver: true, stored: 'id', browser: ['ru'] })).toBe('id');
   });
   it('matches browser languages by base and knows which Chinese it has', () => {
     expect(detectLanguage({ browser: ['ms-MY', 'en'] })).toBe('ms');
     expect(detectLanguage({ url: 'ms' })).toBe('ms');
-    expect(detectLanguage({ browser: ['fr', 'de-AT', 'en'] })).toBe('de');
+    expect(detectLanguage({ browser: ['fr', 'id-ID', 'en'] })).toBe('id');
+    expect(detectLanguage({ browser: ['in-ID'] })).toBe('id');
     expect(detectLanguage({ browser: ['zh-TW', 'en'] })).toBe('en');
     expect(detectLanguage({ browser: ['zh-Hans-CN'] })).toBe('zh-CN');
     expect(detectLanguage({ browser: ['zh'] })).toBe('en');
     expect(detectLanguage({ browser: ['ru-RU'] })).toBe('ru');
     expect(detectLanguage({})).toBe('en');
   });
-  it('ignores unknown and dev-only values', () => {
+  it('ignores unknown, removed, and dev-only values', () => {
     expect(detectLanguage({ url: 'fr', stored: 'xx' })).toBe('en');
+    expect(detectLanguage({ url: 'de', stored: 'de-DE' })).toBe('en');
     expect(detectLanguage({ url: 'pseudo' })).toBe('en');
     expect(detectLanguage({ url: 'pseudo', dev: true })).toBe('pseudo');
   });

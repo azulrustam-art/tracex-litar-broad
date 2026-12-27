@@ -23,8 +23,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Open a native folder picker and persist the selection → returns path or null
   selectLibraryFolder: () => ipcRenderer.invoke('select-library-folder'),
 
-  // Scan the library folder → { files, tree, duration_ms } or { error }
-  scanLibrary: () => ipcRenderer.invoke('scan-library'),
+  // Scan the library folder (optionally scoped to options.prefix) → { files, tree, duration_ms, prefix?, missingPrefix? } or { error }
+  scanLibrary: (options) => ipcRenderer.invoke('scan-library', options),
 
   // Read a file from the library by relative path → { name, size, lastModified, buffer }
   readLibraryFile: (relativePath) => ipcRenderer.invoke('read-library-file', relativePath),

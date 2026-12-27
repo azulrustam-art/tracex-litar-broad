@@ -38,6 +38,7 @@ type ScanStatus struct {
 	Duration int64  `json:"duration_ms"`
 	Phase       string `json:"phase,omitempty"`        // current phase description
 	LastFile    string `json:"last_file,omitempty"`    // last processed file (for verbose display)
+	Prefix      string `json:"prefix,omitempty"`       // optional relative prefix when running a partial scan
 	CompletedAt int64  `json:"completed_at,omitempty"` // unix timestamp of last scan completion
 }
 
@@ -330,9 +331,59 @@ func (s *Scanner) Status() ScanStatus {
 	return s.status
 }
 
-// ScanAsync starts a background scan. Returns immediately with current status.
+// validateScanPrefix cleans a user-supplied relative folder prefix and verifies
+// it stays strictly inside scanRoot. Returns walkDir and slash-terminated normPrefix.
+func validateScanPrefix(scanRoot, rawPrefix string) (walkDir string, normPrefix string, err error) {
+	p := strings.TrimSpace(strings.ReplaceAll(rawPrefix, "\\", "/"))
+	if p == "" {
+		return scanRoot, "", nil
+	}
+	if strings.ContainsRune(p, 0) || strings.HasPrefix(p, "/") || (len(p) >= 2 && p[1] == ':') {
+		return "", "", fmt.Errorf("invalid scan prefix: %q", rawPrefix)
+	}
+	rawParts := strings.Split(p, "/")
+	parts := make([]string, 0, len(rawParts))
+	for _, part := range rawParts {
+		if part == "" {
+			continue
+		}
+		if part == "." || part == ".." {
+			return "", "", fmt.Errorf("invalid scan prefix: %q", rawPrefix)
+		}
+		parts = append(parts, part)
+	}
+	if len(parts) == 0 {
+		return scanRoot, "", nil
+	}
+	cleanRel := filepath.Join(parts...)
+	absRoot, err := filepath.Abs(scanRoot)
+	if err != nil {
+		return "", "", fmt.Errorf("invalid scan prefix: %w", err)
+	}
+	absTarget, err := filepath.Abs(filepath.Join(absRoot, cleanRel))
+	if err != nil {
+		return "", "", fmt.Errorf("invalid scan prefix: %w", err)
+	}
+	if absTarget != absRoot && !strings.HasPrefix(absTarget, absRoot+string(filepath.Separator)) {
+		return "", "", fmt.Errorf("invalid scan prefix: %q", rawPrefix)
+	}
+	return absTarget, strings.Join(parts, "/") + "/", nil
+}
+
+// ScanAsync starts a background full scan. Returns immediately with current status.
 // Returns an error if another operation is already running.
 func (s *Scanner) ScanAsync() (ScanStatus, error) {
+	return s.ScanPrefixAsync("")
+}
+
+// ScanPrefixAsync starts a background scan scoped to a relative prefix folder.
+// Existing DB rows outside the prefix are never pruned.
+func (s *Scanner) ScanPrefixAsync(prefix string) (ScanStatus, error) {
+	scanRoot := s.ScanRoot()
+	walkDir, normPrefix, err := validateScanPrefix(scanRoot, prefix)
+	if err != nil {
+		return s.Status(), err
+	}
 	s.mu.Lock()
 	if s.activeOp != "" {
 		st := s.status
@@ -340,14 +391,14 @@ func (s *Scanner) ScanAsync() (ScanStatus, error) {
 		return st, fmt.Errorf("operation %q already running", s.activeOp)
 	}
 	s.activeOp = "file"
-	s.status = ScanStatus{Running: true}
+	s.status = ScanStatus{Running: true, Prefix: normPrefix}
 	done := make(chan struct{})
 	s.cancelCh = done
 	s.cancelFn = func() { close(done) }
 	s.mu.Unlock()
 
 	go func() {
-		s.scanWorker(done)
+		s.scanWorker(done, walkDir, normPrefix)
 	}()
 	return s.Status(), nil
 }
@@ -366,6 +417,7 @@ func (s *Scanner) StopScan() ScanStatus {
 // Scan performs a synchronous scan. Blocks until done.
 // Used only for auto-scan on startup — has no cancel channel.
 func (s *Scanner) Scan() ScanStatus {
+	scanRoot := s.ScanRoot()
 	s.mu.Lock()
 	if s.activeOp != "" {
 		st := s.status
@@ -375,7 +427,7 @@ func (s *Scanner) Scan() ScanStatus {
 	s.activeOp = "file"
 	s.status = ScanStatus{Running: true}
 	s.mu.Unlock()
-	s.scanWorker(nil)
+	s.scanWorker(nil, scanRoot, "")
 	return s.Status()
 }
 
@@ -406,7 +458,7 @@ func (s *Scanner) resolveFingerprint() string {
 	return fmt.Sprintf("v%d|%s", resolverLogicVersion, dataFP)
 }
 
-func (s *Scanner) scanWorker(cancel <-chan struct{}) {
+func (s *Scanner) scanWorker(cancel <-chan struct{}, walkDir string, normPrefix string) {
 	start := time.Now()
 
 	// Resolve-fingerprint gate (M11): only re-resolve disk-unchanged files when
@@ -429,7 +481,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 
 	var added, updated, deleted, errors, scanned, total, reresolved int64
 
-	// Phase 1: Walk filesystem and collect all supported files
+	// Phase 1: Walk filesystem (full root or scoped prefix) and collect all supported files
 	type diskFile struct {
 		relPath string
 		size    int64
@@ -438,47 +490,58 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 	var diskFiles []diskFile
 
 	scanRoot := s.ScanRoot()
-	log.Printf("Scanner: scanning %s", scanRoot)
+	if walkDir == "" {
+		walkDir = scanRoot
+	}
+	if normPrefix != "" {
+		log.Printf("Scanner: partial scan prefix=%q root=%s", normPrefix, walkDir)
+	} else {
+		log.Printf("Scanner: scanning %s", scanRoot)
+	}
 
 	s.mu.Lock()
 	s.status.Phase = "Walking filesystem"
 	s.mu.Unlock()
 
-	err := filepath.Walk(scanRoot, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return nil // skip errors
-		}
-		if cancelled() {
-			return filepath.SkipAll
-		}
-		// Skip hidden directories (like .previews)
-		if info.IsDir() && strings.HasPrefix(info.Name(), ".") {
-			return filepath.SkipDir
-		}
-		if info.IsDir() {
-			return nil
-		}
-		if !IsSupportedFile(info.Name()) {
-			return nil
-		}
+	if _, statErr := os.Stat(walkDir); normPrefix != "" && os.IsNotExist(statErr) {
+		log.Printf("Scanner: prefix directory %q does not exist — skipping walk (0 files)", walkDir)
+	} else {
+		err := filepath.Walk(walkDir, func(path string, info os.FileInfo, err error) error {
+			if err != nil {
+				return nil // skip errors
+			}
+			if cancelled() {
+				return filepath.SkipAll
+			}
+			// Skip hidden directories (like .previews)
+			if info.IsDir() && strings.HasPrefix(info.Name(), ".") {
+				return filepath.SkipDir
+			}
+			if info.IsDir() {
+				return nil
+			}
+			if !IsSupportedFile(info.Name()) {
+				return nil
+			}
 
-		relPath, _ := filepath.Rel(scanRoot, path)
-		// Normalize to forward slashes for cross-platform consistency
-		relPath = filepath.ToSlash(relPath)
+			relPath, _ := filepath.Rel(scanRoot, path)
+			// Normalize to forward slashes for cross-platform consistency
+			relPath = filepath.ToSlash(relPath)
 
-		diskFiles = append(diskFiles, diskFile{
-			relPath: relPath,
-			size:    info.Size(),
-			modTime: info.ModTime().Unix(),
+			diskFiles = append(diskFiles, diskFile{
+				relPath: relPath,
+				size:    info.Size(),
+				modTime: info.ModTime().Unix(),
+			})
+			return nil
 		})
-		return nil
-	})
-	if err != nil {
-		log.Printf("Scanner: walk error: %v", err)
+		if err != nil {
+			log.Printf("Scanner: walk error: %v", err)
+		}
 	}
 
 	if cancelled() {
-		s.finishScan(scanned, total, added, updated, deleted, errors, start, true)
+		s.finishScan(scanned, total, added, updated, deleted, errors, start, true, normPrefix)
 		return
 	}
 
@@ -661,6 +724,9 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 		s.status.Phase = "Cleaning removed files"
 		s.mu.Unlock()
 		for path, rec := range existing {
+			if normPrefix != "" && !strings.HasPrefix(strings.ToLower(path), strings.ToLower(normPrefix)) {
+				continue
+			}
 			if !seen[path] {
 				if err := s.db.DeleteFile(rec.ID); err != nil {
 					log.Printf("Scanner: delete error for %s: %v", path, err)
@@ -706,10 +772,9 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 
 		// Stamp the resolve fingerprint so the next scan can skip the per-file
 		// re-resolve pass until boards.db or the resolver logic changes again.
-		// Only on a full (non-cancelled) scan: Phase-3 completed for every file,
-		// so all disk-unchanged rows were re-resolved. A no-op when the stored
-		// value already matches.
-		if reresolveUnchanged {
+		// Only on a full (non-cancelled, non-prefix) scan: Phase-3 completed for
+		// every file, so all disk-unchanged rows were re-resolved.
+		if normPrefix == "" && reresolveUnchanged {
 			if err := s.db.SetConfig("resolve_fingerprint", curResolveFP); err != nil {
 				log.Printf("Scanner: failed to persist resolve fingerprint: %v", err)
 			}
@@ -719,7 +784,7 @@ func (s *Scanner) scanWorker(cancel <-chan struct{}) {
 	if reresolved > 0 {
 		log.Printf("Scanner: re-resolved %d unchanged file(s) against current boards.db", reresolved)
 	}
-	s.finishScan(scanned, total, added, updated, deleted, errors, start, cancelled())
+	s.finishScan(scanned, total, added, updated, deleted, errors, start, cancelled(), normPrefix)
 }
 
 // dedupSizeCollisions hashes every size-colliding file that doesn't yet have a
@@ -739,7 +804,7 @@ func (s *Scanner) dedupSizeCollisions(cancelled func() bool) {
 	})
 }
 
-func (s *Scanner) finishScan(scanned, total, added, updated, deleted, errors int64, start time.Time, stopped bool) {
+func (s *Scanner) finishScan(scanned, total, added, updated, deleted, errors int64, start time.Time, stopped bool, normPrefix string) {
 	duration := time.Since(start).Milliseconds()
 	s.mu.Lock()
 	s.status = ScanStatus{
@@ -751,6 +816,7 @@ func (s *Scanner) finishScan(scanned, total, added, updated, deleted, errors int
 		Deleted:     deleted,
 		Errors:      errors,
 		Duration:    duration,
+		Prefix:      normPrefix,
 		CompletedAt: time.Now().Unix(),
 	}
 	s.activeOp = ""

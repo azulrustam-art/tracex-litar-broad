@@ -88,7 +88,7 @@ export function shadeToward(hex: string, amount: number): string {
  * button to black-text.
  */
 export function pickAccentFg(bgHex: string): string {
-  return relativeLuminance(bgHex) > 0.5 ? '#0a0a0a' : '#ffffff';
+  return relativeLuminance(bgHex) > 0.5 ? '#003640' : '#FFFFFF';
 }
 
 /**
@@ -112,16 +112,14 @@ export function accentTextColor(accentHex: string, bgHex: string, minContrast = 
 }
 
 /**
- * Body-text pair chosen for contrast against the effective background. Keeps
- * the historical #e0e0e0 / #a0a0b0 on dark backgrounds so existing dark themes
- * are unchanged; flips to graphite on light backgrounds so text stays readable
- * when the background knob (or a light theme) lightens the base. This single
- * derivation is what unblocks light themes.
+ * Body-text pair chosen for contrast against the effective background. Uses
+ * the Google Stitch dark/light surface ink pairs so both modes stay aligned
+ * with the design system tokens.
  */
 export function pickTextColors(bgHex: string): { primary: string; secondary: string } {
   return relativeLuminance(bgHex) > 0.5
-    ? { primary: '#1c1f24', secondary: '#5b616b' }
-    : { primary: '#e0e0e0', secondary: '#a0a0b0' };
+    ? { primary: '#171D1E', secondary: '#3F484A' }
+    : { primary: '#DEE3E5', secondary: '#BCC9CD' };
 }
 
 /** Convert '#rrggbb' to a 24-bit integer for PixiJS color arguments. */

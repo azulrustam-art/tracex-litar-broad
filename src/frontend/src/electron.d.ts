@@ -11,6 +11,8 @@ interface ElectronScanResult {
   files: import('./store/databank-store').DatabankFile[];
   tree: import('./store/databank-store').FolderNode | null;
   duration_ms: number;
+  prefix?: string;
+  missingPrefix?: boolean;
   error?: string;
 }
 
@@ -23,7 +25,7 @@ interface ElectronAPI {
   getLibraryPath: () => Promise<string | null>;
   setLibraryPath: (folderPath: string) => Promise<boolean>;
   selectLibraryFolder: () => Promise<string | null>;
-  scanLibrary: () => Promise<ElectronScanResult>;
+  scanLibrary: (options?: { prefix?: string }) => Promise<ElectronScanResult>;
   readLibraryFile: (relativePath: string) => Promise<ElectronFileResult>;
 
   // File reveal + platform detection (added for the library Download button)

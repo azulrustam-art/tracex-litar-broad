@@ -86,6 +86,7 @@ if (buildLinux) targets.push({ platform: 'linux', arch: process.arch === 'arm64'
 
 for (const target of targets) {
   console.log(`\n=== Packaging TraceX Litar Broad (${target.platform}/${target.arch}) ===`);
+  const winIcon = path.join(DESKTOP, 'icon.ico');
   const paths = await packager({
     dir: DESKTOP,
     name: 'TraceX Litar Broad',
@@ -94,6 +95,7 @@ for (const target of targets) {
     out: OUT_DIR,
     overwrite: true,
     appVersion: APP_VERSION,
+    icon: target.platform === 'win32' && existsSync(winIcon) ? winIcon : undefined,
     ignore,
   });
   console.log(`Packaged: ${paths.join(', ')}`);

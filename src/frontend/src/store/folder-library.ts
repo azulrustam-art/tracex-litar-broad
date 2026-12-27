@@ -33,6 +33,7 @@ import type { DatabankFile, FolderNode } from './databank-store';
 import { detectByExtension, detectFormat, getAllExtensions, getAllFormats, getFileExtension } from '../parsers/registry';
 import { extractBoardNumberFromFilename } from './board-number';
 import { log } from './log-store';
+import { fileMatchesPrefix, mergePrefixFiles, normalizePrefix } from './partial-index-config';
 
 // ── File System Access typings ───────────────────────────────────────────
 // Declared structurally rather than relying on lib.dom: `showDirectoryPicker`
@@ -534,9 +535,13 @@ class FolderLibrary {
   /** Read the persisted index and bring back as much of the library as the
    *  browser allows. `onIndex` fires first with the stored index so the panel
    *  fills immediately; on Chromium with permission still granted a fresh
-   *  walk follows and replaces it. Never prompts — `queryPermission` is
-   *  silent and re-granting needs a user gesture (see `reconnect`). */
-  async restore(opts?: { onIndex?: (scan: FolderScan) => void; onProgress?: (p: ScanProgress) => void }): Promise<FolderScan | null> {
+   *  walk follows only when `autoRescan` is true (default true). Never prompts
+   *  — `queryPermission` is silent and re-granting needs a user gesture. */
+  async restore(opts?: {
+    onIndex?: (scan: FolderScan) => void;
+    onProgress?: (p: ScanProgress) => void;
+    autoRescan?: boolean;
+  }): Promise<FolderScan | null> {
     const rec = await readStored();
     if (!rec || !rec.files?.length) return null;
 
@@ -559,6 +564,11 @@ class FolderLibrary {
     log.scan.log(`folder library: restored "${rec.rootName}" (${rec.files.length} files, mode=handle, permission=${perm})`);
     if (perm !== 'granted') return stored;
 
+    if (opts?.autoRescan === false) {
+      log.scan.log(`folder library: partial index mode — skipping automatic full rescan of "${rec.rootName}" on startup`);
+      return stored;
+    }
+
     // Permission survived. Walk it again — the folder may have changed while
     // we were away, and only a walk rebuilds the id → handle map that reads
     // go through.
@@ -573,6 +583,101 @@ class FolderLibrary {
       log.scan.warn('folder library: rescan on restore failed:', err);
       return stored;
     }
+  }
+
+  /** Walk ONLY a single top-level/nested prefix subfolder under the stored
+   *  handle and merge the result into the cached index without wiping other
+   *  prefixes. Must be triggered by a user gesture if permission needs prompt. */
+  async scanPrefix(rawPrefix: string, onProgress?: (p: ScanProgress) => void): Promise<FolderScan | null> {
+    if (!this._rootHandle) return null;
+    const normPrefix = normalizePrefix(rawPrefix);
+    if (!normPrefix) return null;
+
+    let perm = (await this._rootHandle.queryPermission?.({ mode: 'read' })) ?? 'prompt';
+    if (perm !== 'granted') {
+      perm = (await this._rootHandle.requestPermission?.({ mode: 'read' })) ?? 'denied';
+    }
+    if (perm !== 'granted') return null;
+
+    const existing = await readStored();
+    const existingRows = existing?.files ?? [];
+    const segments = normPrefix.replace(/\/+$/, '').split('/').filter(Boolean);
+    let cursor: FsDirectoryHandle = this._rootHandle;
+    for (const seg of segments) {
+      let next: FsDirectoryHandle | null = null;
+      for await (const child of cursor.values()) {
+        if (child.kind === 'directory' && child.name.toLowerCase() === seg.toLowerCase()) {
+          next = child;
+          break;
+        }
+      }
+      if (!next) {
+        log.scan.log(`folder library: prefix "${normPrefix}" not found under "${this._rootHandle.name}"`);
+        const tree = buildTree(existingRows, this._rootHandle.name);
+        return { rootName: this._rootHandle.name, files: existingRows, tree, durationMs: 0 };
+      }
+      cursor = next;
+    }
+
+    const started = performance.now();
+    const boardExts = boardExtensions();
+    const incoming: DatabankFile[] = [];
+    const prefixEntries = new Map<number, Entry>();
+    const used = new Set<number>(existingRows.map(r => r.id));
+    const ambiguous = ambiguousExtensions();
+    let scanned = 0;
+    let lastYield = performance.now();
+
+    const walkSub = async (dir: FsDirectoryHandle, prefix: string): Promise<void> => {
+      for await (const child of dir.values()) {
+        if (scanned >= MAX_ENTRIES) return;
+        if (child.name.startsWith('.')) continue;
+        const rel = prefix ? `${prefix}/${child.name}` : child.name;
+        if (child.kind === 'directory') {
+          await walkSub(child, rel);
+          continue;
+        }
+        scanned++;
+        const type = classify(child.name, boardExts);
+        if (type) {
+          let meta: File;
+          try {
+            meta = await child.getFile();
+          } catch (err) {
+            log.scan.warn(`folder prefix scan: cannot stat ${rel}:`, err);
+            continue;
+          }
+          const id = allocId(rel, used);
+          const fmt = type === 'board' ? await resolveFormatId(meta, ambiguous) : '';
+          incoming.push(makeRow(id, rel, child.name, meta.size, meta.lastModified, type, fmt));
+          prefixEntries.set(id, { path: rel, handle: child });
+        }
+        if (performance.now() - lastYield > YIELD_MS) {
+          onProgress?.({ scanned, matched: incoming.length, current: rel });
+          await new Promise(r => setTimeout(r, 0));
+          lastYield = performance.now();
+        }
+      }
+    };
+
+    const relBase = segments.join('/');
+    await walkSub(cursor, relBase);
+
+    const mergedRows = mergePrefixFiles(existingRows, incoming, normPrefix);
+    // Keep handle entries from untouched prefixes and replace scanned prefix entries.
+    const nextEntries = new Map<number, Entry>();
+    for (const [id, entry] of this._entries.entries()) {
+      if (!fileMatchesPrefix(entry.path, normPrefix)) nextEntries.set(id, entry);
+    }
+    for (const [id, entry] of prefixEntries.entries()) {
+      nextEntries.set(id, entry);
+    }
+    const scan = this.commit(mergedRows, nextEntries, this._rootHandle.name, 'handle', started);
+    await writeStored({
+      key: RECORD_KEY, handle: this._rootHandle, rootName: scan.rootName, mode: 'handle',
+      files: scan.files, tree: scan.tree, savedAt: Date.now(),
+    });
+    return scan;
   }
 
   /** Chromium re-grant. Must run in a user gesture. */

@@ -113,9 +113,34 @@ function saveSettings(settings) {
 const BOARD_EXTENSIONS = new Set(['.bvr', '.bv', '.brd', '.bdv', '.fz', '.cae', '.cad', '.pcb', '.xzz', '.tvw']);
 const PDF_EXTENSIONS = new Set(['.pdf']);
 
-function scanDirectory(dirPath) {
+function stableFileId(relPath, used) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < relPath.length; i++) {
+    h ^= relPath.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  let id = (h >>> 0) % 0x7fffffff;
+  if (id === 0) id = 1;
+  while (used.has(id)) id = id === 0x7ffffffe ? 1 : id + 1;
+  used.add(id);
+  return id;
+}
+
+function normalizeScanPrefix(raw) {
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/\\/g, '/');
+  if (!cleaned || cleaned.includes('\0') || cleaned.startsWith('/') || /^[A-Za-z]:/.test(cleaned)) {
+    return null;
+  }
+  const parts = cleaned.split('/').filter(Boolean);
+  if (parts.length === 0) return null;
+  if (parts.some((p) => p === '.' || p === '..')) return null;
+  return parts.join('/') + '/';
+}
+
+function scanDirectory(dirPath, relBase = '') {
   const results = [];
-  let nextId = 1;
+  const usedIds = new Set();
 
   function walk(dir, relPath) {
     let entries;
@@ -139,7 +164,7 @@ function scanDirectory(dirPath) {
           let stats;
           try { stats = fs.statSync(fullPath); } catch { continue; }
           results.push({
-            id: nextId++,
+            id: stableFileId(rel, usedIds),
             path: rel,
             fullPath,
             filename: entry.name,
@@ -162,7 +187,7 @@ function scanDirectory(dirPath) {
     }
   }
 
-  walk(dirPath, '');
+  walk(dirPath, relBase);
   return results;
 }
 
@@ -203,12 +228,15 @@ function createWindow() {
   log('INFO', `Preload path: ${preloadPath}`);
   log('INFO', `Preload exists: ${fs.existsSync(preloadPath)}`);
 
+  const appIconPath = path.join(__dirname, 'webapp', 'logo.png');
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
     minWidth: 800,
     minHeight: 600,
-    title: 'BoardRipper',
+    backgroundColor: '#0E1416',
+    title: 'TraceX Litar Broad',
+    icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -218,10 +246,9 @@ function createWindow() {
 
   // 2-Window Mode: Dockview pops out the PDF group via window.open(). Override
   // child BrowserWindow options so the detached window has a sensible title,
-  // no menu bar, the BoardRipper icon, and the same preload as the main window.
+  // no menu bar, the TraceX icon, and the same preload as the main window.
   // Without this handler, Electron's default child window has the application
-  // menu and a "BoardRipper" title (inherited from the loaded page title).
-  const childIconPath = path.join(__dirname, 'webapp', 'logo.svg');
+  // menu and a generic title (inherited from the loaded page title).
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     log('INFO', `Popout requested: ${url}`);
     return {
@@ -231,9 +258,10 @@ function createWindow() {
         height: 1200,
         minWidth: 400,
         minHeight: 400,
-        title: 'BoardRipper PDF',
+        backgroundColor: '#0E1416',
+        title: 'TraceX Litar Broad PDF',
         autoHideMenuBar: true,
-        icon: fs.existsSync(childIconPath) ? childIconPath : undefined,
+        icon: fs.existsSync(appIconPath) ? appIconPath : undefined,
         webPreferences: {
           preload: preloadPath,
           contextIsolation: true,
@@ -608,14 +636,40 @@ ipcMain.handle('select-library-folder', async () => {
   return folderPath;
 });
 
-ipcMain.handle('scan-library', async () => {
+ipcMain.handle('scan-library', async (_event, options) => {
   const settings = loadSettings();
   const libraryPath = settings.libraryPath;
   if (!libraryPath || !fs.existsSync(libraryPath)) {
-    return { files: [], tree: null, error: 'No library folder configured' };
+    return { files: [], tree: null, duration_ms: 0, error: 'No library folder configured' };
   }
   const t0 = Date.now();
-  const files = scanDirectory(libraryPath);
+  const rawPrefix = options && typeof options === 'object' ? options.prefix : undefined;
+  if (typeof rawPrefix === 'string' && rawPrefix.trim()) {
+    const cleanPrefix = normalizeScanPrefix(rawPrefix);
+    if (!cleanPrefix) {
+      return { files: [], tree: null, duration_ms: 0, error: 'Invalid scan prefix' };
+    }
+    const relBase = cleanPrefix.replace(/\/+$/, '');
+    const resolvedLib = path.resolve(libraryPath);
+    const resolvedTarget = path.resolve(path.join(libraryPath, relBase));
+    const cmpLib = process.platform === 'win32' ? resolvedLib.toLowerCase() : resolvedLib;
+    const cmpTarget = process.platform === 'win32' ? resolvedTarget.toLowerCase() : resolvedTarget;
+    if (cmpTarget !== cmpLib && !cmpTarget.startsWith(cmpLib + path.sep)) {
+      return { files: [], tree: null, duration_ms: 0, error: 'Prefix escapes library folder' };
+    }
+    if (!fs.existsSync(resolvedTarget)) {
+      return { files: [], tree: null, prefix: cleanPrefix, missingPrefix: true, duration_ms: Date.now() - t0 };
+    }
+    const files = scanDirectory(resolvedTarget, relBase);
+    const tree = buildFolderTree(files, path.basename(libraryPath));
+    return {
+      files,
+      tree,
+      prefix: cleanPrefix,
+      duration_ms: Date.now() - t0,
+    };
+  }
+  const files = scanDirectory(libraryPath, '');
   const tree = buildFolderTree(files, path.basename(libraryPath));
   return {
     files,

@@ -179,7 +179,10 @@ func main() {
 			log.Printf("databank: compacted %d MB -> %d MB (reclaimed %d MB free pages)",
 				before>>20, after>>20, (before-after)>>20)
 		}
-		if autoScan, _ := db.GetConfig("auto_scan"); autoScan == "true" {
+		partialMode, _ := db.GetConfig("partial_index_mode")
+		if partialMode != "false" {
+			log.Println("Auto-scan skipped (partial_index_mode enabled — use manual prefix scan)")
+		} else if autoScan, _ := db.GetConfig("auto_scan"); autoScan == "true" {
 			log.Println("Auto-scan: starting file indexing...")
 			status := scanner.Scan()
 			log.Printf("Auto-scan complete: %d files (%d added, %d updated, %d deleted) in %dms",

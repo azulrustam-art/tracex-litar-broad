@@ -15,6 +15,16 @@ import { loadProgressStore } from './load-progress-store';
 import { pdfIndexClient } from '../pdf/pdf-index-client';
 import type { PdfIndexProgress, PdfIndexStats } from '../pdf/pdf-index-client';
 import { t, msg, type MessageRef } from '../i18n';
+import {
+  buildFolderTreeFromFiles,
+  createInitialPartialIndexState,
+  detectIndexedPrefixes,
+  mergePrefixFiles,
+  normalizePrefix,
+  savePartialIndexPrefs,
+  sortFolderNode,
+  type PartialIndexState,
+} from './partial-index-config';
 
 export type { PdfIndexProgress, PdfIndexStats };
 
@@ -274,6 +284,7 @@ export interface ScanStatus {
   duration_ms: number;
   phase?: string;
   last_file?: string;
+  prefix?: string;
   completed_at?: number;
   pdf_completed_at?: number;
 }
@@ -421,6 +432,35 @@ class DatabankStore extends Emitter {
   private _metadataCache: { version: number; tree: MetadataGroup[] } | null = null;
   private _modelCache: { version: number; tree: ModelGroup[] } | null = null;
   private _unrecognizedTreeCache: { version: number; tree: FolderNode | null } | null = null;
+  private _partialIndex: PartialIndexState = createInitialPartialIndexState();
+
+  get partialIndexState(): PartialIndexState { return this._partialIndex; }
+  get partialIndexEnabled(): boolean { return this._partialIndex.enabled; }
+  get indexedPrefixes(): string[] { return this._partialIndex.indexedPrefixes; }
+  get scanningPrefix(): string | null { return this._partialIndex.scanningPrefix; }
+
+  private _persistPartialIndex(): void {
+    savePartialIndexPrefs({
+      enabled: this._partialIndex.enabled,
+      autoRescanOnStartup: false,
+      indexedPrefixes: this._partialIndex.indexedPrefixes,
+      lastPrefixScanAt: this._partialIndex.lastPrefixScanAt,
+    });
+  }
+
+  private _setPartialIndex(patch: Partial<PartialIndexState>, persist = false): void {
+    this._partialIndex = { ...this._partialIndex, ...patch };
+    if (persist) this._persistPartialIndex();
+  }
+
+  private _syncPartialIndexFromFiles(): void {
+    const detected = detectIndexedPrefixes(this._files, this._partialIndex.availablePrefixes);
+    if (detected.length === 0) return;
+    const merged = [...new Set([...this._partialIndex.indexedPrefixes, ...detected])];
+    if (merged.length !== this._partialIndex.indexedPrefixes.length) {
+      this._setPartialIndex({ indexedPrefixes: merged }, true);
+    }
+  }
 
   /** Single mutation point for `_files`. Bumps the version so memoized
    *  getters (metadataTree/modelTree) know to recompute. */
@@ -442,6 +482,7 @@ class DatabankStore extends Emitter {
     this._filesByPath = byPath;
     if (opts.complete !== undefined) this._filesComplete = opts.complete;
     if (opts.signature !== undefined) this._filesSignature = opts.signature;
+    this._syncPartialIndexFromFiles();
   }
 
   fileById(id: number): DatabankFile | undefined { return this._filesById.get(id); }
@@ -804,8 +845,9 @@ class DatabankStore extends Emitter {
       (node.files ||= []).push(f);
     }
 
-    this._unrecognizedTreeCache = { version: this._filesVersion, tree: root };
-    return root;
+    const sortedRoot = sortFolderNode(root);
+    this._unrecognizedTreeCache = { version: this._filesVersion, tree: sortedRoot };
+    return sortedRoot;
   }
 
   get modelTree(): ModelGroup[] {
@@ -996,6 +1038,11 @@ class DatabankStore extends Emitter {
     if (status) {
       this._scanStatus = status;
       this._persistScanStatus();
+      if (status.running && status.prefix) {
+        this._setPartialIndex({ scanningPrefix: status.prefix });
+      } else if (!status.running && this._partialIndex.scanningPrefix) {
+        this._setPartialIndex({ scanningPrefix: null });
+      }
       this.notify();
       if (status.running) {
         log.scan.log('Resuming scan polling — scan still in progress');
@@ -1028,10 +1075,11 @@ class DatabankStore extends Emitter {
   private async _runStartupLoad(): Promise<void> {
     try {
       // First contact: an empty History tab is a dead-end — a new user with a
-      // mounted library would see nothing. Boot to the Board# view instead;
-      // History stays the default once the user has actually opened files.
+      // mounted library would see nothing. In partial-index mode land directly
+      // on the vertical Folders prefix tree (theme.PNG layout); otherwise boot
+      // to Board#. History stays the default once files have been opened.
       if (this._viewMode === 'history' && this._recentItems.length === 0) {
-        this._viewMode = 'metadata';
+        this._viewMode = this._partialIndex.enabled ? 'folders' : 'metadata';
       }
 
       // Lite web build: no HTTP backend and no Electron IPC — there is
@@ -1178,6 +1226,7 @@ class DatabankStore extends Emitter {
     this._metadataCache = null;
     this._modelCache = null;
     this._unrecognizedTreeCache = null;
+    this._syncPartialIndexFromFiles();
   }
 
   /** Reset the in-memory file list before a fresh stream. Called when the
@@ -1194,11 +1243,51 @@ class DatabankStore extends Emitter {
     this._unrecognizedTreeCache = null;
   }
 
+  private async _restoreFromLibraryCache(): Promise<boolean> {
+    try {
+      const meta = await libraryCache.getMeta();
+      if (!meta || !meta.signature) return false;
+      this._resetFilesForStream();
+      libraryLoadStore.advance(0, meta.total);
+      libraryLoadStore.setPhase('streaming', t('library.load.restoringCache', 'Restoring from cache…'));
+      const result = await libraryCache.streamChunks(meta.signature, (chunk) => {
+        this._appendFiles(chunk);
+        libraryLoadStore.advance(this._files.length, meta.total);
+        this._scheduleStreamNotify();
+      });
+      if (!result.ok) {
+        log.scan.warn('Library cache restore incomplete — keeping empty/partial list');
+        return false;
+      }
+      const cachedTree = await libraryCache.getTree(meta.signature);
+      if (cachedTree) this._folderTree = cachedTree as FolderNode;
+      libraryLoadStore.setPhase('finalizing');
+      this._finalizeFiles(meta.signature);
+      return true;
+    } catch (err) {
+      log.scan.warn('Library cache restore failed:', err);
+      return false;
+    }
+  }
+
   private async _doFetchFiles(): Promise<void> {
     this._loading = true;
     this.notify();
 
     if (!hasBackend()) {
+      // Partial index mode: never auto-walk the entire 53.37 GB tree on startup.
+      // Restore cached rows/tree from IndexedDB first; users trigger prefix scans manually.
+      if (this._partialIndex.enabled) {
+        libraryLoadStore.begin(t('library.load.checkingCache', 'Checking local cache…'));
+        libraryLoadStore.setPhase('cache', t('library.load.checkingCache', 'Checking local cache…'));
+        await this._restoreFromLibraryCache();
+        if (!this._filesComplete) this._finalizeFiles(null);
+        libraryLoadStore.advance(this._files.length, this._files.length);
+        libraryLoadStore.finish();
+        this._loading = false;
+        this.notify();
+        return;
+      }
       libraryLoadStore.begin(t('library.load.desktopScan', 'Scanning the library folder…'));
       libraryLoadStore.setPhase('streaming');
       await this._electronScan();
@@ -1225,6 +1314,19 @@ class DatabankStore extends Emitter {
     }
     const signature = stats ? libraryCache.signatureFor(stats) : null;
 
+    // If backend is unreachable but local cache exists, restore cached index safely
+    // without wiping local entries or triggering any scan.
+    if (!signature && cachedMeta?.signature) {
+      const ok = await this._restoreFromLibraryCache();
+      if (ok) {
+        libraryLoadStore.advance(this._files.length, this._files.length);
+        libraryLoadStore.finish();
+        this._loading = false;
+        this.notify();
+        return;
+      }
+    }
+
     // In-memory hit — nothing to do.
     if (signature && this._filesComplete && this._filesSignature === signature) {
       libraryLoadStore.advance(this._files.length, this._files.length);
@@ -1245,13 +1347,7 @@ class DatabankStore extends Emitter {
         this._resetFilesForStream();
         libraryLoadStore.advance(0, meta.total);
         libraryLoadStore.setPhase('streaming', t('library.load.restoringCache', 'Restoring from cache…'));
-        // SYNC callback only — see streamChunks doc-comment. The whole walk
-        // runs inside one IDB tx; any await here would auto-commit it and
-        // silently truncate the cache restore at chunkSize files. The
-        // 100 ms `_scheduleStreamNotify` debounce coalesces re-renders;
-        // when the tx finishes, libraryLoadStore.finish() fires a notify
-        // too. UI sees one final update with the full file set.
-        const result = await libraryCache.streamChunks(signature, (chunk, _idx, _count) => {
+        const result = await libraryCache.streamChunks(signature, (chunk) => {
           this._appendFiles(chunk);
           libraryLoadStore.advance(this._files.length, meta.total);
           this._scheduleStreamNotify();
@@ -1265,8 +1361,6 @@ class DatabankStore extends Emitter {
           this.notify();
           return;
         }
-        // Cache was torn (missing chunk) — fall through to network stream
-        // with whatever partial data we accumulated.
         log.scan.warn('Library cache chunks torn — falling back to network');
       }
     }
@@ -1833,9 +1927,18 @@ class DatabankStore extends Emitter {
   }
 
   async stopScan(): Promise<void> {
-    if (!hasBackend()) return;
+    if (!hasBackend()) {
+      if (this._partialIndex.scanningPrefix) {
+        this._setPartialIndex({ scanningPrefix: null });
+        this.notify();
+      }
+      return;
+    }
     await this.apiFetch<ScanStatus>('/api/databank/scan/stop', { method: 'POST' });
     this._stopScanPolling();
+    if (this._partialIndex.scanningPrefix) {
+      this._setPartialIndex({ scanningPrefix: null });
+    }
     // Fetch final status
     const status = await this.apiFetch<ScanStatus>('/api/databank/scan/status');
     if (status) {
@@ -1890,6 +1993,137 @@ class DatabankStore extends Emitter {
     }
   }
 
+  async triggerPrefixScan(rawPrefix: string): Promise<void> {
+    const normPrefix = normalizePrefix(rawPrefix);
+    if (!normPrefix) {
+      this._setPartialIndex({
+        scanningPrefix: null,
+        lastError: t('library.partial.unavailable', 'Prefix scan is unavailable — check the prefix name or connect a backend/folder.'),
+      });
+      this.notify();
+      return;
+    }
+
+    log.scan.log(`Partial scan: starting prefix=${normPrefix}`);
+    this._setPartialIndex({ scanningPrefix: normPrefix, lastError: null });
+    this._scanStatus = {
+      running: true,
+      scanned: 0,
+      total: 0,
+      added: 0,
+      updated: 0,
+      deleted: 0,
+      errors: 0,
+      duration_ms: 0,
+      prefix: normPrefix,
+    };
+    this._persistScanStatus();
+    this.notify();
+
+    try {
+      if (hasBackend()) {
+        const res = await this.apiFetch<ScanStatus>('/api/databank/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prefix: normPrefix }),
+        });
+        if (!res) {
+          this._scanStatus = { ...this._scanStatus, running: false, errors: 1 };
+          this._persistScanStatus();
+          this._setPartialIndex({
+            scanningPrefix: null,
+            lastError: t('library.partial.unavailable', 'Prefix scan is unavailable — check the prefix name or connect a backend/folder.'),
+          });
+          this.notify();
+          return;
+        }
+        this._scanStatus = { ...res, prefix: res.prefix || normPrefix };
+        this._persistScanStatus();
+        this._startScanPolling();
+        return;
+      }
+
+      if (isElectron()) {
+        const result = await window.electronAPI!.scanLibrary({ prefix: normPrefix });
+        if (result.error) {
+          this._scanStatus = { ...this._scanStatus, running: false, errors: 1 };
+          this._persistScanStatus();
+          this._setPartialIndex({ scanningPrefix: null, lastError: result.error });
+          this.notify();
+          return;
+        }
+        const merged = mergePrefixFiles(this._files, result.files ?? [], normPrefix);
+        const rootName = this._libraryPath ? (this._libraryPath.split(/[\\/]/).filter(Boolean).pop() ?? 'Library') : 'Library';
+        const tree = buildFolderTreeFromFiles(merged, rootName);
+        const sig = `electron-partial:${merged.length}`;
+        this._setFiles(merged, { complete: true, signature: sig });
+        this._folderTree = tree;
+        void libraryCache.writeChunked(sig, merged);
+        void libraryCache.putTree(sig, tree);
+        this._recordPrefixCompleted(normPrefix);
+        this._scanStatus = {
+          running: false,
+          scanned: result.files?.length ?? 0,
+          total: result.files?.length ?? 0,
+          added: result.files?.length ?? 0,
+          updated: 0,
+          deleted: 0,
+          errors: 0,
+          duration_ms: result.duration_ms ?? 0,
+          prefix: normPrefix,
+          completed_at: Math.floor(Date.now() / 1000),
+        };
+        this._persistScanStatus();
+        this.notify();
+        return;
+      }
+
+      if (this.folderLibrarySupported && this._folderState.kind !== 'none') {
+        const scan = await folderLibrary.scanPrefix(normPrefix, this._folderProgress);
+        if (!scan) {
+          this._scanStatus = { ...this._scanStatus, running: false };
+          this._persistScanStatus();
+          this._setPartialIndex({
+            scanningPrefix: null,
+            lastError: t('library.partial.unavailable', 'Prefix scan is unavailable — check the prefix name or connect a backend/folder.'),
+          });
+          this.notify();
+          return;
+        }
+        this._applyFolderScan(scan);
+        this._recordPrefixCompleted(normPrefix);
+        this.notify();
+        return;
+      }
+
+      this._scanStatus = { ...this._scanStatus, running: false };
+      this._persistScanStatus();
+      this._setPartialIndex({
+        scanningPrefix: null,
+        lastError: t('library.partial.unavailable', 'Prefix scan is unavailable — check the prefix name or connect a backend/folder.'),
+      });
+      this.notify();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      log.scan.warn(`Partial scan failed for ${normPrefix}:`, message);
+      this._scanStatus = { ...this._scanStatus, running: false, errors: 1 };
+      this._persistScanStatus();
+      this._setPartialIndex({ scanningPrefix: null, lastError: message });
+      this.notify();
+    }
+  }
+
+  private _recordPrefixCompleted(normPrefix: string): void {
+    const nextPrefixes = [...new Set([...this._partialIndex.indexedPrefixes, normPrefix])];
+    const nextTimes = { ...this._partialIndex.lastPrefixScanAt, [normPrefix]: Math.floor(Date.now() / 1000) };
+    this._setPartialIndex({
+      indexedPrefixes: nextPrefixes,
+      lastPrefixScanAt: nextTimes,
+      scanningPrefix: null,
+      lastError: null,
+    }, true);
+  }
+
   private _startScanPolling() {
     this._stopScanPolling();
     this._filesFetchedAfterScan = false;
@@ -1908,29 +2142,17 @@ class DatabankStore extends Emitter {
           nextRefreshAt = (Date.now() - startedAt) + refreshDelay;
           void this._midScanRefresh();
         }
-        // Notify every tick while polling. The previous `changed` gate only
-        // fired on scanned/running/phase deltas, so during long phases where
-        // those don't change tick-to-tick (e.g. "Walking filesystem" /
-        // "Comparing with database" on an 80k-file library), the UI froze and
-        // only a page reload (which re-runs checkScanStatus) showed the real
-        // state. A 500ms re-render during a scan is negligible.
         this.notify();
 
         // File scan done — fetch files once.
         if (!status.running && !this._filesFetchedAfterScan) {
           this._filesFetchedAfterScan = true;
-          // A scan changes the file set; whatever the UI currently shows (or
-          // is mid-streaming) is now stale. Two interlocking risks if we just
-          // call fetchFiles() directly:
-          //   1. fetchFiles() coalesces against `_filesInflight`. If a load
-          //      started BEFORE the scan and is still in flight, the new call
-          //      would await it and return — the post-scan list never lands.
-          //   2. _doFetchFiles() has an in-memory shortcut that no-ops when
-          //      the signature matches `_filesSignature`. After a no-op scan
-          //      the signature can collide with the pre-scan one (unlikely
-          //      but possible) and the load progress strip would never appear.
-          // Drain the inflight load, then null out the in-memory match so
-          // fetchFiles() always re-streams and the strip is always shown.
+          const completedPrefix = status.prefix || this._partialIndex.scanningPrefix;
+          if (completedPrefix) {
+            this._recordPrefixCompleted(completedPrefix);
+          } else if (this._partialIndex.scanningPrefix) {
+            this._setPartialIndex({ scanningPrefix: null });
+          }
           await this._drainFilesInflight();
           this._filesComplete = false;
           this._filesSignature = null;
@@ -1942,8 +2164,6 @@ class DatabankStore extends Emitter {
         // Stop polling when file scan is done
         if (!status.running) {
           this._stopScanPolling();
-          // A scan that added or changed PDFs starts an index sweep on the
-          // server; without this the Library learned of it only on reload.
           void this.fetchPdfIndexStats();
           if (this._filesFetchedAfterScan) {
             this.notify();
@@ -2580,11 +2800,17 @@ class DatabankStore extends Emitter {
 
   // ── Electron-mode methods ──
 
-  /** Initialize Electron mode: load persisted library path */
+  /** Initialize Electron mode: load persisted library path and restore local cache without full startup scan */
   async initElectron(): Promise<void> {
     if (!isElectron()) return;
     this._electronMode = true;
     this._libraryPath = await window.electronAPI!.getLibraryPath();
+    if (this._partialIndex.enabled) {
+      await this._restoreFromLibraryCache();
+      if (!this._filesComplete) this._finalizeFiles(null);
+      this.notify();
+      return;
+    }
     this.notify();
     if (this._libraryPath) {
       await this._electronScan();
@@ -2599,11 +2825,11 @@ class DatabankStore extends Emitter {
       this._libraryPath = folderPath;
       this.notify();
       if (hasBackend()) {
-        // Backend sidecar running: tell it the new root (mirrors the web/NAS
-        // setLibraryDir flow) and let it do the real scan.
         await this.setLibraryDir(folderPath);
-        await this.triggerFileScan();
-      } else {
+        if (!this._partialIndex.enabled) {
+          await this.triggerFileScan();
+        }
+      } else if (!this._partialIndex.enabled) {
         await this._electronScan();
       }
     }
@@ -2767,6 +2993,7 @@ class DatabankStore extends Emitter {
       const scan = await folderLibrary.restore({
         onIndex: (stored) => this._applyFolderScan(stored),
         onProgress: this._folderProgress,
+        autoRescan: !this._partialIndex.enabled,
       });
       if (!scan) return false;
       this._applyFolderScan(scan);
